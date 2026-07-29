@@ -1,0 +1,23 @@
+# Dependency directories
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*.local
+
+# Local runtime configuration overrides (contains local IPs/custom paths)
+config.json
+
+# Generated benchmark evaluation results
+results/*.json
+!results/.gitkeep
+
+# OS & Editor files
+.DS_Store
+*.log
+.vscode/
+.idea/

@@ -1,0 +1,16 @@
+id: "visual-tictactoe-game"
+name: "Standalone Tic-Tac-Toe Web App"
+category: "visual-demo"
+tags: ["html", "css", "javascript", "game", "interactive"]
+temperature_override: 0.7
+display_type: "html-iframe"
+prompt: |
+  You are an automated HTML rendering engine. Output a complete, beautifully styled Tic-Tac-Toe game in a SINGLE standalone HTML document.
+  
+  Requirements:
+  - All CSS and JavaScript must be embedded directly inside <style> and <script> tags within the HTML.
+  - Use a modern, dark-mode visual aesthetic with clean typography and smooth hover transitions.
+  - Include win/tie state detection and a "Restart Game" button.
+  - STRICT FORMATTING: Do NOT return JSON, do NOT escape newline characters, and do NOT wrap your response in markdown code fences (```html). Your very first character must be '<' from <!DOCTYPE html> and your very last character must be '>'.
+is_graded: false
+grading_type: "none"

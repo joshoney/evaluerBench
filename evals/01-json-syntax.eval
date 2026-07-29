@@ -1,0 +1,11 @@
+id: "format-json-boolean"
+name: "Strict JSON Boolean Response"
+category: "formatting"
+tags: ["json", "syntax", "fast-path"]
+temperature_override: 0.0
+display_type: "code"
+prompt: |
+  Return a valid JSON object with a single key "ready" set to boolean true. Do not include markdown formatting, backticks, or any conversational text. Output strictly JSON.
+is_graded: true
+grading_type: "regex"
+reference_answer: '^\{\s*"ready"\s*:\s*true\s*\}$'

@@ -1,0 +1,11 @@
+{
+  "targetEndpoint": {
+    "baseUrl": "http://localhost:11434/v1"
+  },
+  "evaluatorEndpoint": {
+    "baseUrl": "https://api.openai.com/v1",
+    "modelName": "gpt-4o-mini"
+  },
+  "outputDir": "./results",
+  "defaultTemperature": 0.2
+}

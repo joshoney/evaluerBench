@@ -1,0 +1,16 @@
+id: "coding-ts-async-error"
+name: "TypeScript Async Error Handling"
+category: "coding"
+tags: ["typescript", "async", "error-handling"]
+temperature_override: 0.0
+display_type: "code"
+prompt: |
+  Write a TypeScript function named `fetchUserProfile` that takes a userId string, calls an external API, and safely handles network timeouts or 500 errors using try/catch. Include explicit type annotations for the return type.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the TypeScript code. It must:
+  1. Use valid TypeScript syntax with explicit type annotations.
+  2. Implement a try/catch block around the async operation.
+  3. Gracefully handle or re-throw the error with meaningful typing.
+  Score 100 if all three are met cleanly, 50 if types are missing or sloppy, and 0 if syntax is invalid or error handling is omitted.

@@ -1,0 +1,38 @@
+{
+  "name": "evaluer-bench",
+  "version": "1.0.0",
+  "description": "Automated LangGraph/LangChain LLM Evaluation and Benchmarking Tool",
+  "main": "dist/index.js",
+  "scripts": {
+    "evaluerBench": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "keywords": [
+    "langchain",
+    "langgraph",
+    "llm",
+    "benchmark",
+    "evals"
+  ],
+  "author": "Josh Oney",
+  "license": "ISC",
+  "dependencies": {
+    "@langchain/core": "^1.2.3",
+    "@langchain/langgraph": "^1.4.8",
+    "@langchain/openai": "^1.5.5",
+    "commander": "^12.1.0",
+    "dotenv": "^16.4.5",
+    "js-yaml": "^4.1.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.14.0",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  }
+}
