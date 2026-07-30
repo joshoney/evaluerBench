@@ -34,7 +34,7 @@ program
 
     try {
       // 4. Invoke the state machine!
-      const finalState = await workflow.invoke(initialState);
+      const finalState = await workflow.invoke(initialState, {recursionLimit: 1000});
 
       // Print any fatal system-level errors encountered during run
       if (finalState.errors && finalState.errors.length > 0) {

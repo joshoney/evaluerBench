@@ -11,6 +11,7 @@ export interface EvalTestCase {
   reference_answer?: string;
   judge_prompt?: string;
   display_type?: 'text' | 'code' | 'html-iframe'; // Tells the UI how to render rawOutput
+  timeout_ms?: number;
 }
 
 // Hardware and performance metrics captured during generation
@@ -39,7 +40,7 @@ export interface EvalResult {
   modelName: string;
   prompt: string;
   rawOutput: string;
-  metrics: ExecutionMetrics;
+  metrics?: ExecutionMetrics;
   judge?: JudgeEvaluation;
   error?: string;
   display_type?: 'text' | 'code' | 'html-iframe';

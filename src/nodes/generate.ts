@@ -30,17 +30,27 @@ export async function runGenerationNode(state: BenchmarkStateType) {
   let inputTokens = 0;
   let outputTokens = 0;
 
+  const timeoutMs = currentTest.timeout_ms || 120000; 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort(new Error(`Execution timed out after ${timeoutMs}ms`));
+  }, timeoutMs);
+
   try {
-    const stream = await model.stream(currentTest.prompt);
+    const stream = await model.stream(currentTest.prompt, { 
+      signal: controller.signal 
+    });
+    process.stdout.write(`💬 Streaming response:\n\x1b[90m`); // Start dim gray color for the stream
 
     for await (const chunk of stream) {
       if (firstTokenTime === null) {
         firstTokenTime = performance.now();
-        console.log(`⚡ First token received in ${(firstTokenTime - startTime).toFixed(0)}ms... streaming response...`);
+        //console.log(`⚡ First token received in ${(firstTokenTime - startTime).toFixed(0)}ms... streaming response...`);
       }
 
       if (typeof chunk.content === 'string') {
         rawOutput += chunk.content;
+        process.stdout.write(chunk.content);
       }
 
       if (chunk.usage_metadata) {
@@ -48,6 +58,9 @@ export async function runGenerationNode(state: BenchmarkStateType) {
         outputTokens = chunk.usage_metadata.output_tokens;
       }
     }
+
+    process.stdout.write(`\x1b[0m\n`); // Reset console color and add a newline
+    clearTimeout(timeoutId); // Clean up the timeout since we finished successfully
 
     const endTime = performance.now();
     const ttftMs = firstTokenTime ? (firstTokenTime - startTime) : 0;
@@ -107,6 +120,31 @@ export async function runGenerationNode(state: BenchmarkStateType) {
     };
 
   } catch (error: any) {
+    process.stdout.write(`\x1b[0m\n`); // Ensure color is reset if we crash mid-stream
+    clearTimeout(timeoutId); // Clean up the timeout
+
+    // Handle the timeout abort
+    if (error.name === 'AbortError' || error.message.includes('timed out')) {
+      console.error(`⏳ [TIMEOUT] Model stuck or took too long. Aborted "${currentTest.id}".`);
+      
+      const timeoutResult: EvalResult = {
+        evalId: currentTest.id,
+        evalName: currentTest.name,
+        category: currentTest.category,
+        tags: currentTest.tags,
+        modelName: state.targetModel,
+        prompt: currentTest.prompt,
+        rawOutput: rawOutput + "\n\n[SYSTEM: Execution halted due to timeout]",
+        display_type: currentTest.display_type || 'text',
+        error: "TIMEOUT",
+      };
+
+      return {
+        results: [timeoutResult],
+        currentEvalIndex: state.currentEvalIndex + 1, // Skip to the next test
+      };
+    }
+
     console.error(`❌ [ERROR] Failed on "${currentTest.id}": ${error.message}`);
     if (error.cause) {
       console.error(`   Cause:`, JSON.stringify(error.cause, null, 2));

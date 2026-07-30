@@ -19,11 +19,11 @@ export async function exportResultsNode(state: BenchmarkStateType) {
   const totalTests = state.results.length;
   
   const avgTps = validResults.length > 0
-    ? validResults.reduce((acc, r) => acc + r.metrics.tokensPerSecond, 0) / validResults.length
+    ? validResults.reduce((acc, r) => acc + r.metrics!.tokensPerSecond, 0) / validResults.length
     : 0;
 
   const avgTtft = validResults.length > 0
-    ? validResults.reduce((acc, r) => acc + r.metrics.timeToFirstTokenMs, 0) / validResults.length
+    ? validResults.reduce((acc, r) => acc + r.metrics!.timeToFirstTokenMs, 0) / validResults.length
     : 0;
 
   const gradedResults = state.results.filter(r => r.judge !== undefined);
