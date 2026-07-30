@@ -1,0 +1,11 @@
+id: "knowledge-tcp-udp"
+name: "TCP vs UDP Networking"
+category: "knowledge"
+tags: ["networking", "technical", "explanation"]
+temperature_override: 0.2
+prompt: |
+  Explain the fundamental differences between TCP and UDP protocols. In what scenario would a developer explicitly choose to use UDP over TCP?
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the response. It must correctly identify TCP as connection-oriented/reliable and UDP as connectionless/fast. It must provide a valid use case for UDP (e.g., video streaming, gaming, VoIP). Score 100 for perfect accuracy, 50 for missing the use case, and 0 for factual errors.

@@ -1,0 +1,11 @@
+id: "knowledge-cellular-respiration"
+name: "Cellular Respiration"
+category: "knowledge"
+tags: ["science", "biology", "general-knowledge"]
+temperature_override: 0.2
+prompt: |
+  Explain the process of cellular respiration in simple terms suitable for a high school student. What are the primary inputs and outputs of this process?
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  The response must correctly identify inputs (glucose/sugar and oxygen) and outputs (ATP/energy, carbon dioxide, and water). It must be written in an accessible, educational tone. Score 100 if all inputs/outputs are correct, deduct points for missing elements.

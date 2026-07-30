@@ -1,0 +1,31 @@
+id: "visual-cyberpunk-dashboard"
+name: "Cyberpunk System Monitor Dashboard"
+category: "coding-complex"
+tags: ["html", "css", "javascript", "visual-demo", "cyberpunk", "animations"]
+temperature_override: 0.6
+display_type: "html-iframe"
+prompt: |
+  You are an expert frontend developer and UI designer. Create a single-page, standalone HTML document containing a complex, animated "System Monitor" dashboard with a heavy Cyberpunk / Sci-Fi aesthetic.
+
+  STRICT TECHNICAL REQUIREMENTS:
+  1. ALL HTML, CSS, and JavaScript must be contained within a single file. Do not import external libraries (no React, no Tailwind, no external CSS). You may use Google Fonts (e.g., 'Share Tech Mono' or 'Orbitron').
+  2. Do NOT output markdown code blocks (```html). Start exactly with <!DOCTYPE html> and end with </html>.
+
+  LAYOUT SPECIFICATIONS:
+  1. The layout must feature a permanent, fixed sidebar on the left side (approx 250px wide) containing a futuristic user profile and at least four functional-looking navigation buttons.
+  2. The main content area must utilize a responsive CSS Grid structure to display at least three distinct data panels.
+
+  AESTHETIC & GEOMETRIC SPECIFICATIONS:
+  1. The color palette must be dark mode: deep black backgrounds (#050505), with neon cyan, hot magenta, and toxic green accents.
+  2. To achieve a seamless Sci-Fi look, the primary data panels must feature an inward-curving top corner (a custom border-radius or clip-path cut-out), giving it a highly structured, non-boxy appearance.
+  3. Include a subtle, semi-transparent CSS "scanline" overlay across the entire viewport to simulate a CRT monitor.
+
+  ANIMATION & INTERACTIVITY SPECIFICATIONS (JavaScript required):
+  1. Glitch Effect: The main dashboard header text must feature a CSS keyframe animation that occasionally "glitches" (splitting colors or offsetting text for a split second).
+  2. Live Telemetry: One of the grid panels must contain a "CPU/RAM Load" bar chart or circular progress indicator. Use JavaScript to randomly update these values and animate the bars/circles every 800 milliseconds.
+  3. Terminal Output: Another panel must act as a terminal window. Use JavaScript to automatically append simulated, matrix-style data logs (e.g., "0x00FF... BYPASSING SECURITY...") that scroll continuously.
+
+  Ensure the final output is visually stunning, responsive, and immediately interactive upon loading.
+is_graded: false
+grading_type: "none"
+timeout_ms: 600000

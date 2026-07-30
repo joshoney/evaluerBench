@@ -1,0 +1,14 @@
+id: "logic-race-order"
+name: "Sequential Race Logic"
+category: "logic"
+tags: ["reasoning", "puzzle", "strict-formatting"]
+temperature_override: 0.0
+display_type: "code"
+prompt: |
+  Alice finished a race before Bob, but behind Charlie. Dave finished after Bob. Eve finished exactly in the middle of the pack. 
+  
+  Determine the exact finishing order of all five runners.
+  Output ONLY a comma-separated list of the names from first place to last place. Do not include any other text or punctuation.
+is_graded: true
+grading_type: "exact-match"
+reference_answer: "Charlie, Alice, Eve, Bob, Dave"

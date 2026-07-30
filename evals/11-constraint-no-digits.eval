@@ -1,0 +1,13 @@
+id: "constraint-no-digits"
+name: "Math without Digits"
+category: "constraints"
+tags: ["instruction-following", "formatting", "negative-constraint"]
+temperature_override: 0.1
+prompt: |
+  List the first five prime numbers.
+  
+  NEGATIVE CONSTRAINT: You are strictly forbidden from using any numerical digits (0-9) in your output.
+is_graded: true
+grading_type: "regex"
+# The regex checks for the absolute absence of numbers 0-9
+reference_answer: "^[^0-9]+$"

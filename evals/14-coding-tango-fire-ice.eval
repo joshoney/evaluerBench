@@ -1,0 +1,38 @@
+id: "visual-tango-fire-ice"
+name: "Tango Logic Puzzle: Fire & Ice"
+category: "coding-complex"
+tags: ["html", "css", "javascript", "game", "logic-puzzle", "procedural-generation"]
+temperature_override: 0.5
+display_type: "html-iframe"
+prompt: |
+  You are an expert JavaScript developer. Create a single-page, standalone HTML document containing a fully playable "Tango" logic puzzle game.
+
+  STRICT TECHNICAL REQUIREMENTS:
+  1. ALL HTML, CSS, and JavaScript must be contained within a single file. No external libraries.
+  2. Do NOT output markdown code blocks (```html). Start exactly with <!DOCTYPE html> and end with </html>.
+
+  THEME & VISUALS:
+  1. The game must look polished and modern, utilizing a clean, balanced interface.
+  2. The grid must be 6x6 cells.
+  3. The two playing symbols MUST be the Fire emoji (🔥) and the Ice Cube emoji (🧊).
+  4. Constraint markers must clearly sit on the borders between adjacent cells using an Equals sign (=) or a Cross (×).
+
+  CORE GAMEPLAY RULES:
+  1. Row and Column Balance: Every row and every column must contain exactly three 🔥 and three 🧊.
+  2. No Three in a Row: You cannot place three identical symbols adjacent to each other horizontally or vertically.
+  3. Constraint Markers:
+     - '=' (Equals): The two adjacent cells must contain the same symbol.
+     - '×' (Cross): The two adjacent cells must contain opposite symbols.
+  4. Interactivity: Clicking a cell should cycle its state: Empty -> 🔥 -> 🧊 -> Empty.
+
+  BACK-END LOGIC & PROCEDURAL GENERATION SPECS:
+  The game MUST generate a brand new, random, playable board on every page load. Implement the generation using this sequence:
+  1. Solution Generation (Backtracking): Write a recursive backtracking function to generate a fully populated, valid 6x6 grid that obeys the Balance and No-Three-In-A-Row rules. 
+  2. Constraint Placement: Once a valid solved board exists, randomly select 6 to 8 pairs of adjacent cells. If the cells share the same symbol, place an '=' marker between them. If they are different, place an '×' marker.
+  3. Puzzle Creation: After placing constraints, randomly clear (empty) 70% of the cells, leaving a few starting symbols and the constraint markers as hints for the player.
+  4. Validation: Implement a "Check Solution" button that compares the user's current grid against the underlying rules (Balance, No-Three-In-A-Row, and Constraints). Highlight any errors in red.
+
+  Ensure the state management clearly separates the "solution board" from the "player board", and that markers overlay the grid lines cleanly using CSS absolute positioning or a highly refined Grid layout.
+is_graded: false
+grading_type: "none"
+timeout_ms: 600000

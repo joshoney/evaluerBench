@@ -1,0 +1,11 @@
+id: "knowledge-filament-types"
+name: "3D Printing Filament Characteristics"
+category: "knowledge"
+tags: ["3d-printing", "materials", "fabrication"]
+temperature_override: 0.2
+prompt: |
+  Compare PLA, ABS, and PETG filaments used in FDM 3D printing. Specifically, contrast their temperature requirements and bed adhesion characteristics.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the comparison. It must mention PLA requires the lowest temps and is easiest to adhere, ABS requires high temps and an enclosure to prevent warping, and PETG is a middle ground but often adheres *too* well to glass beds. Score 1-100 based on thoroughness and factual accuracy.

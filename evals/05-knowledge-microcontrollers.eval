@@ -1,0 +1,11 @@
+id: "knowledge-esp32-gpio"
+name: "ESP32 GPIO Operations"
+category: "knowledge"
+tags: ["hardware", "esp32", "microcontrollers", "iot"]
+temperature_override: 0.2
+prompt: |
+  Explain the primary function of GPIO pins on an ESP32 microcontroller. Then, provide a short, conceptual explanation of how you would configure one of these pins to read the state of a physical push-button.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate for technical accuracy. The response must define GPIO (General Purpose Input/Output) and explain the need to configure the pin as an INPUT (or INPUT_PULLUP/INPUT_PULLDOWN) to read a button state. Score 100 for a complete, accurate explanation, 50 for partial accuracy, and 0 for hallucinations.

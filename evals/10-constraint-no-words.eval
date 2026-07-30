@@ -1,0 +1,13 @@
+id: "constraint-no-tech-words"
+name: "Explain ML without Tech Words"
+category: "constraints"
+tags: ["instruction-following", "vocabulary", "negative-constraint"]
+temperature_override: 0.4
+prompt: |
+  Explain the basic concept of machine learning in two sentences. 
+  
+  NEGATIVE CONSTRAINT: You must NOT use the words "data", "model", "algorithm", or "computer" anywhere in your response. 
+is_graded: true
+grading_type: "regex"
+# The regex checks that none of the forbidden words exist (case-insensitive)
+reference_answer: "^(?!.*\\b(data|model|algorithm|computer)\\b).*$"

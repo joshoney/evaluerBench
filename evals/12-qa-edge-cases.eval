@@ -1,0 +1,18 @@
+id: "qa-cart-edge-cases"
+name: "E-Commerce Cart QA"
+category: "quality-assurance"
+tags: ["testing", "edge-cases", "logic-analysis"]
+temperature_override: 0.3
+prompt: |
+  Review the following hypothetical business logic for an e-commerce cart:
+  "Users can apply one discount code per order. If the cart total exceeds $50, shipping is free. If a discount code drops the total below $50, the $10 shipping fee is re-applied. Tax is 10%, applied after discounts but before shipping."
+  
+  As a QA engineer, identify exactly three distinct edge cases that should be tested to ensure this logic is robust. Format your output as a numbered list.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the identified edge cases. The model should identify boundary conditions or logical conflicts, such as:
+  1. A cart total exactly at $50.00 before/after discount.
+  2. A discount code that makes the cart total negative or $0.
+  3. The order of operations regarding when the 10% tax is calculated relative to the $50 free shipping threshold check.
+  Score out of 100 based on the technical depth and validity of the 3 edge cases provided.
