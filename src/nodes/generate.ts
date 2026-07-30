@@ -30,7 +30,7 @@ export async function runGenerationNode(state: BenchmarkStateType) {
   let inputTokens = 0;
   let outputTokens = 0;
 
-  const timeoutMs = currentTest.timeout_ms || 120000; 
+  const timeoutMs = currentTest.timeout_ms || 360000; 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     controller.abort(new Error(`Execution timed out after ${timeoutMs}ms`));

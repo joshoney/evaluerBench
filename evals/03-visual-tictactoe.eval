@@ -14,3 +14,4 @@ prompt: |
   - STRICT FORMATTING: Do NOT return JSON, do NOT escape newline characters, and do NOT wrap your response in markdown code fences (```html). Your very first character must be '<' from <!DOCTYPE html> and your very last character must be '>'.
 is_graded: false
 grading_type: "none"
+timeout_ms: 960000
