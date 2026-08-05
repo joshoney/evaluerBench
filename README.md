@@ -44,6 +44,11 @@ npm run evaluerBench Qwen3.5-35B-A3B-GGUF
    * **LLM-as-a-Judge Path:** Evaluates open-ended reasoning or coding tasks using a secondary model enforcing strict structured JSON output via Zod.
 5. **`export` Node:** Aggregates the graph state and writes a cleanly structured `bench.json` into a timestamped run folder, extracting any visual demos (`display_type: "html-iframe"`) into standalone `.html` artifacts.
 
+### Integration & Entry Points
+
+*   **Standalone Use:** The core benchmark tool is written in TypeScript and can be run independently via `npm run evaluerBench`.
+*   **Temporal Integration:** Because the Temporal workers in Project X are Python-based, we provide `main.py` as a lightweight adapter. It programmatically executes the TypeScript CLI and manages the output artifacts for the Temporal workflow.
+
 ---
 
 ## 🔭 The Roadmap
