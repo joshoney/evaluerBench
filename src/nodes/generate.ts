@@ -37,8 +37,16 @@ export async function runGenerationNode(state: BenchmarkStateType) {
   }, timeoutMs);
 
   try {
+    let traceId: string | undefined;
     const stream = await model.stream(currentTest.prompt, { 
-      signal: controller.signal 
+      signal: controller.signal,
+      callbacks: [
+        {
+          handleLLMStart: (llm, prompts, runId) => {
+            traceId = runId;
+          },
+        },
+      ]
     });
     process.stdout.write(`💬 Streaming response:\n\x1b[90m`); // Start dim gray color for the stream
 
@@ -104,6 +112,7 @@ export async function runGenerationNode(state: BenchmarkStateType) {
       prompt: currentTest.prompt,
       rawOutput,
       display_type: currentTest.display_type || 'text',
+      traceId,
       metrics: {
         timeToFirstTokenMs: Number(ttftMs.toFixed(2)),
         tokensPerSecond,

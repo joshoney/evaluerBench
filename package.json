@@ -4,7 +4,7 @@
   "description": "Automated LangGraph/LangChain LLM Evaluation and Benchmarking Tool",
   "main": "dist/index.js",
   "scripts": {
-    "evaluerBench": "tsx src/index.ts",
+    "evaluerBench": "tsx --no-warnings src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js"
   },
@@ -24,6 +24,7 @@
     "commander": "^12.1.0",
     "dotenv": "^16.4.5",
     "js-yaml": "^4.1.0",
+    "langsmith": "^0.8.10",
     "zod": "^3.23.8"
   },
   "devDependencies": {

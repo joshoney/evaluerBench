@@ -44,6 +44,8 @@ export interface EvalResult {
   judge?: JudgeEvaluation;
   error?: string;
   display_type?: 'text' | 'code' | 'html-iframe';
+  traceId?: string;
+  traceUrl?: string;
 }
 
 export interface ModelEndpointConfig {

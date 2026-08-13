@@ -1,6 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { BenchmarkStateType } from '../state';
+import { Client } from 'langsmith';
 
 export async function exportResultsNode(state: BenchmarkStateType) {
   const baseOutputDir = path.resolve(process.cwd(), state.config.outputDir);
@@ -17,6 +18,42 @@ export async function exportResultsNode(state: BenchmarkStateType) {
   // 3. Calculate high-level summary metrics
   const validResults = state.results.filter(r => r.metrics && !r.error);
   const totalTests = state.results.length;
+
+  if (process.env.LANGCHAIN_API_KEY && process.env.LANGCHAIN_TRACING_V2 === 'true') {
+    console.log(`\n🔗 LangSmith tracing enabled. Generating public trace URLs...`);
+    try {
+      const client = new Client();
+      
+      console.log(`   ⏳ Waiting for traces to sync with LangSmith...`);
+      await new Promise(resolve => setTimeout(resolve, 3000)); // 3 second delay for background uploads
+      
+      for (const result of validResults) {
+        if (result.traceId) {
+          try {
+            let shareUrl;
+            try {
+              // The new langsmith SDK handles its own retries natively.
+              // If it succeeds but a previous retry also succeeded, it throws 409.
+              shareUrl = await client.shareRun(result.traceId);
+            } catch (err: any) {
+              if (err.status === 409 || err.message?.includes('already shared')) {
+                // If it's already shared, just retrieve the existing link!
+                shareUrl = await client.readRunSharedLink(result.traceId);
+              } else {
+                throw err;
+              }
+            }
+            result.traceUrl = shareUrl;
+          } catch (e: any) {
+            console.warn(`   ⚠️ Failed to share trace for ${result.evalId}:`);
+            console.warn(e); // Dump the entire raw error object
+          }
+        }
+      }
+    } catch (e: any) {
+      console.warn(`⚠️ Failed to initialize LangSmith Client: ${e.message}`);
+    }
+  }
   
   const avgTps = validResults.length > 0
     ? validResults.reduce((acc, r) => acc + r.metrics!.tokensPerSecond, 0) / validResults.length
