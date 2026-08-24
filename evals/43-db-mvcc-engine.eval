@@ -1,0 +1,13 @@
+id: "db-mvcc-engine"
+name: "MVCC Transaction Engine"
+category: "coding-complex"
+tags: ["databases", "python", "algorithms"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement an in-memory Multi-Version Concurrency Control (MVCC) transactional engine in Python. It should support concurrent transactions performing reads and writes. Readers must not block writers, and readers should see a consistent snapshot of the database as it existed at the start of their transaction. Detect write-write conflicts on commit.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the MVCC engine. Readers must see snapshots, and write-write conflicts must be detected on commit. Score 100 for correct multi-versioning and conflict detection, 50 for basic global locking, 0 for failure.
+timeout_ms: 600000

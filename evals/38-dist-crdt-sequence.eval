@@ -1,0 +1,13 @@
+id: "dist-crdt-sequence"
+name: "CRDT Sequence (LSEQ)"
+category: "coding-complex"
+tags: ["distributed-systems", "typescript", "crdt"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a CRDT (Conflict-free Replicated Data Type) Sequence for collaborative text editing in TypeScript, specifically using the LSEQ or Logoot allocation strategy. Nodes must be able to insert and delete characters concurrently. Provide the logic to generate fractional indices/identifiers for new characters that ensure global ordering without central coordination.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the CRDT Sequence. Must implement LSEQ/Logoot fractional indexing for concurrent text editing. Score 100 for generating strictly ordered fractional indices without conflicts, 50 for a naive array implementation, 0 for failure.
+timeout_ms: 600000

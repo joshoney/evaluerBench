@@ -1,0 +1,13 @@
+id: "game-procedural-terrain"
+name: "Procedural Voxel Terrain"
+category: "coding-complex"
+tags: ["game", "webgl", "glsl", "procedural"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Generate infinite procedural terrain using WebGL and GLSL. Implement 3D Perlin noise in a compute shader or fragment shader to generate a density field, and implement the Marching Cubes algorithm to generate the vertex mesh for the terrain on the fly. Provide the necessary JavaScript setup to render the resulting mesh.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the WebGL procedural terrain. Must use 3D Perlin noise and Marching Cubes in shaders. Score 100 for generating a proper mesh from density fields, 50 for 2D heightmap instead of true voxels, 0 for failure.
+timeout_ms: 600000

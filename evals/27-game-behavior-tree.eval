@@ -1,0 +1,13 @@
+id: "game-behavior-tree"
+name: "Game AI Behavior Tree"
+category: "coding-complex"
+tags: ["game", "ai", "architecture"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a robust Behavior Tree system for game AI in TypeScript. Include structural nodes (Selector, Sequence, Parallel) and Decorators. The system must support asynchronous tasks and the ability to dynamically interrupt running tasks if a higher-priority branch of the tree evaluates to true (e.g., stopping a 'Patrol' task immediately if 'See Player' becomes true).
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Behavior Tree. Must support structural nodes and asynchronous task interruption. Score 100 for a working tree that correctly aborts running sub-trees on condition changes, 50 for a synchronous-only tree, 0 for failure.
+timeout_ms: 600000

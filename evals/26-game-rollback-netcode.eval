@@ -1,0 +1,13 @@
+id: "game-rollback-netcode"
+name: "Rollback Netcode"
+category: "coding-complex"
+tags: ["game", "networking", "architecture"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a basic GGPO-style rollback netcode synchronization system for a 2-player tick-based game. Write the logic that receives delayed remote inputs, rolls the local game state back to the frame where the input occurred, applies the input, and resimulates the game forward to the current frame. Provide a mock game loop demonstrating the rollback.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Rollback Netcode. Must implement state saving, input rollback, and forward resimulation. Score 100 for logically sound rollback loop, 50 for basic interpolation without resimulation, 0 for failure.
+timeout_ms: 600000

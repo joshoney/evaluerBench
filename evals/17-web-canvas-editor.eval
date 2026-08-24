@@ -1,0 +1,13 @@
+id: "web-canvas-editor"
+name: "Canvas-based Rich Text Editor"
+category: "coding-complex"
+tags: ["web", "canvas", "frontend", "javascript"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build a rich text editor entirely on a single HTML5 <canvas> element using vanilla JavaScript. You cannot use contenteditable or any DOM text nodes. You must manually handle rendering text, wrapping lines, rendering a blinking cursor, mouse selection (highlighting text ranges), and basic keyboard input (typing, backspace, enter).
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Canvas text editor. Must handle text rendering, wrapping, and selection manually without contenteditable. Score 100 for a working implementation of text flow and cursor, 50 for basic rendering, 0 for using DOM nodes.
+timeout_ms: 600000

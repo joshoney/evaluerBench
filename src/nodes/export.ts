@@ -6,16 +6,13 @@ import { Client } from 'langsmith';
 export async function exportResultsNode(state: BenchmarkStateType) {
   const baseOutputDir = path.resolve(process.cwd(), state.config.outputDir);
   
-  // 1. Generate safe names for the run folder
+  // 1. Generate safe names for the model folder
   const safeModelName = state.targetModel.replace(/[^a-zA-Z0-9.-]/g, '-');
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const runFolderName = `run-${safeModelName}-${timestamp}`;
-  const runDirPath = path.join(baseOutputDir, runFolderName);
+  const modelDirPath = path.join(baseOutputDir, safeModelName);
 
-  // 2. Create the dedicated folder for this specific benchmark run
-  await fs.mkdir(runDirPath, { recursive: true });
+  // 2. Create the dedicated folder for this model
+  await fs.mkdir(modelDirPath, { recursive: true });
 
-  // 3. Calculate high-level summary metrics
   const validResults = state.results.filter(r => r.metrics && !r.error);
   const totalTests = state.results.length;
 
@@ -30,6 +27,8 @@ export async function exportResultsNode(state: BenchmarkStateType) {
       for (const result of validResults) {
         if (result.traceId) {
           try {
+            // Delay to prevent 429 Too Many Requests from LangSmith rate limits
+            await new Promise(resolve => setTimeout(resolve, 500));
             let shareUrl;
             try {
               // The new langsmith SDK handles its own retries natively.
@@ -54,13 +53,54 @@ export async function exportResultsNode(state: BenchmarkStateType) {
       console.warn(`⚠️ Failed to initialize LangSmith Client: ${e.message}`);
     }
   }
+
+  // 3. Write individual JSON files for each eval and export HTML Artifacts
+  let artifactCount = 0;
+  for (const result of state.results) {
+    const runTimestamp = new Date().toISOString();
+    const safeTimestamp = runTimestamp.replace(/[:.]/g, '-').slice(0, 19);
+
+    // Create the dedicated folder for this specific eval ID
+    const evalDirPath = path.join(modelDirPath, result.evalId);
+    await fs.mkdir(evalDirPath, { recursive: true });
+
+    let artifactFilename: string | undefined;
+
+    // Save artifact if applicable
+    if (result.display_type === 'html-iframe' && result.rawOutput && !result.error) {
+      artifactFilename = `artifact-${safeTimestamp}.html`;
+      const artifactPath = path.join(evalDirPath, artifactFilename);
+      await fs.writeFile(artifactPath, result.rawOutput, 'utf-8');
+      artifactCount++;
+    }
+
+    // Save the completely isolated run result (no attempts stacking)
+    const runResult: any = {
+      runTimestamp,
+      executionMode: state.isParallel ? 'parallel-map-reduce' : 'sequential-loop',
+      evalId: result.evalId,
+      evalName: result.evalName,
+      category: result.category,
+      tags: result.tags,
+      modelName: result.modelName,
+      prompt: result.prompt,
+      rawOutput: result.rawOutput,
+      display_type: result.display_type,
+      artifactFilename, // Link the HTML file if it was created
+      traceId: result.traceId,
+      traceUrl: result.traceUrl,
+      error: result.error,
+      metrics: result.metrics,
+      judge: result.judge
+    };
+    
+    const evalFilePath = path.join(evalDirPath, `${safeTimestamp}.json`);
+    await fs.writeFile(evalFilePath, JSON.stringify(runResult, null, 2), 'utf-8');
+  }
   
+  // Calculate current run metrics for console
   const avgTps = validResults.length > 0
     ? validResults.reduce((acc, r) => acc + r.metrics!.tokensPerSecond, 0) / validResults.length
-    : 0;
-
-  const avgTtft = validResults.length > 0
-    ? validResults.reduce((acc, r) => acc + r.metrics!.timeToFirstTokenMs, 0) / validResults.length
     : 0;
 
   const gradedResults = state.results.filter(r => r.judge !== undefined);
@@ -69,43 +109,9 @@ export async function exportResultsNode(state: BenchmarkStateType) {
     ? Number(((passedCount / gradedResults.length) * 100).toFixed(1)) 
     : null;
 
-  // 4. Structure the clean web payload
-  const webPayload = {
-    meta: {
-      modelName: state.targetModel,
-      timestamp: new Date().toISOString(),
-      executionMode: state.isParallel ? 'parallel-map-reduce' : 'sequential-loop',
-      totalTests,
-      errorCount: state.errors.length,
-    },
-    summary: {
-      averageTokensPerSecond: Number(avgTps.toFixed(2)),
-      averageTimeToFirstTokenMs: Number(avgTtft.toFixed(2)),
-      passRatePercentage: passRate,
-    },
-    results: state.results,
-    systemErrors: state.errors,
-  };
-
-  // 5. Write the primary JSON file into the run folder
-  const jsonFilePath = path.join(runDirPath, 'bench.json');
-  await fs.writeFile(jsonFilePath, JSON.stringify(webPayload, null, 2), 'utf-8');
-
-  // 6. Export HTML Artifacts into the same run folder
-  let artifactCount = 0;
-  for (const result of validResults) {
-    if (result.display_type === 'html-iframe' && result.rawOutput) {
-      // Simplified artifact name since it's contained in the run folder
-      const artifactName = `artifact-${result.evalId}.html`;
-      const artifactPath = path.join(runDirPath, artifactName);
-      await fs.writeFile(artifactPath, result.rawOutput, 'utf-8');
-      artifactCount++;
-    }
-  }
-
   console.log(`\n🎉 Benchmarking complete!`);
-  console.log(`📊 Summary: ${validResults.length}/${totalTests} successful | Avg TPS: ${avgTps.toFixed(1)} | Pass Rate: ${passRate ?? 'N/A'}%`);
-  console.log(`📁 Output saved to folder: ${runDirPath}`);
+  console.log(`📊 Current Run Summary: ${validResults.length}/${totalTests} successful | Avg TPS: ${avgTps.toFixed(1)} | Pass Rate: ${passRate ?? 'N/A'}%`);
+  console.log(`📁 Exported ${state.results.length} result file(s) to: ${modelDirPath}`);
   if (artifactCount > 0) {
     console.log(`🖼️  Extracted ${artifactCount} visual artifact(s) for browser testing.`);
   }

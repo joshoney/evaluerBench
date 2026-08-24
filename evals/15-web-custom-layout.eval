@@ -1,0 +1,13 @@
+id: "web-custom-layout"
+name: "Custom Browser Layout Engine"
+category: "coding-complex"
+tags: ["web", "javascript", "layout", "ast"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  You are a senior browser engineer. Write a simplified browser layout engine in vanilla JavaScript. It must accept an Abstract Syntax Tree (AST) representing a subset of HTML and CSS, and compute the absolute x, y, width, and height for each node in the tree according to basic block and inline layout rules. The output should be the same AST decorated with a 'layout' property on each node containing these bounding boxes. Do not use any external libraries.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the layout engine. Must correctly parse the AST and accurately compute bounding boxes for nested elements according to block and inline flow. Score 100 for a fully working layout algorithm, 50 for partial logic, 0 for failure.
+timeout_ms: 600000

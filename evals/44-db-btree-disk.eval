@@ -1,0 +1,13 @@
+id: "db-btree-disk"
+name: "Disk-Backed B-Tree"
+category: "coding-complex"
+tags: ["databases", "c", "low-level"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Write the core node splitting and merging logic for a disk-backed B-Tree in C. Assume nodes are fixed-size 4KB pages. Implement the function `insert(key, value)` that reads pages from a mocked file interface, finds the correct leaf, inserts the data, and if the node exceeds 4KB, recursively splits the node and promotes the median key to the parent.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Disk-Backed B-Tree. Must implement node splitting and promotion logic for fixed-size pages. Score 100 for correctly handling page overflow and median promotion, 50 for an in-memory B-tree ignoring disk pages, 0 for failure.
+timeout_ms: 600000

@@ -1,0 +1,13 @@
+id: "dist-raft-leader"
+name: "Raft Leader Election"
+category: "coding-complex"
+tags: ["distributed-systems", "go", "algorithms"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement the leader election phase of the Raft consensus algorithm in Go. Define the state machine for Follower, Candidate, and Leader states. Handle randomized election timeouts, requesting votes via RPC (mocked via channels), granting votes based on term numbers, and heartbeats to maintain leadership. Ensure strict thread safety.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Raft Leader Election. Must handle candidate state, randomized timeouts, and term voting logic safely. Score 100 for thread-safe state transitions matching the Raft paper, 50 for basic election without proper term checking, 0 for failure.
+timeout_ms: 600000

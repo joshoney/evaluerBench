@@ -1,0 +1,13 @@
+id: "dist-gossip-swim"
+name: "SWIM Gossip Protocol"
+category: "coding-complex"
+tags: ["distributed-systems", "go", "networking"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build a peer-to-peer gossip protocol with SWIM (Scalable Weakly-consistent Infection-style Process Group Membership) failure detection in Go. Implement the `ping`, `ping-req`, and `ack` message flow to detect unresponsive nodes, and propagate membership updates (joins/failures) piggybacked on the failure detection messages.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the SWIM gossip protocol. Must implement ping, ping-req, and piggybacked membership updates. Score 100 for correctly implementing the indirect ping-req fallback mechanism, 50 for a naive broadcast gossip, 0 for failure.
+timeout_ms: 600000

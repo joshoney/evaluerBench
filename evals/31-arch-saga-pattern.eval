@@ -1,0 +1,13 @@
+id: "arch-saga-pattern"
+name: "Saga Pattern Distributed Tx"
+category: "coding-complex"
+tags: ["architecture", "python", "distributed-systems"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a distributed transaction using the Saga pattern in Python. Simulate an e-commerce order process across three mock microservices: Inventory, Payment, and Shipping. Implement the orchestrator that calls each service sequentially. If Shipping fails, the orchestrator must execute the specific compensating actions to refund the Payment and restock the Inventory.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Saga distributed transaction. Must sequentially call microservices and correctly trigger compensating actions on failure. Score 100 for a robust orchestrator that handles the rollback (compensation) flow, 50 for basic sequential calls without rollback, 0 for failure.
+timeout_ms: 600000

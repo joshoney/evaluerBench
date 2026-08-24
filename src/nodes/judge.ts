@@ -14,18 +14,21 @@ const JudgeScoreSchema = z.object({
     .describe('Detailed explanation of why this score was given, citing specific flaws or merits in the output.')
 });
 
-export async function runJudgeNode(state: BenchmarkStateType) {
-  // Grab the last generated result from the state
-  const currentResult = state.results[state.results.length - 1];
+export async function runJudgeNode(
+  state: BenchmarkStateType,
+  modelFactory: (config: any) => any = (config) => new ChatOpenAI(config)
+) {
+  // Grab the current result to judge from the state based on our index
+  const currentResult = state.results[state.currentJudgeIndex];
   if (!currentResult || currentResult.error) {
-    // Skip grading if generation failed or errored out
-    return {};
+    // Skip grading if generation failed or errored out, but advance index
+    return { currentJudgeIndex: state.currentJudgeIndex + 1 };
   }
 
   // Find the corresponding *.eval configuration
   const testCase = state.testCases.find(t => t.id === currentResult.evalId);
   if (!testCase || !testCase.is_graded) {
-    return {};
+    return { currentJudgeIndex: state.currentJudgeIndex + 1 };
   }
 
   let evaluation: JudgeEvaluation;
@@ -40,7 +43,10 @@ export async function runJudgeNode(state: BenchmarkStateType) {
       passed,
       reasoning: `Exact match evaluation: Expected "${testCase.reference_answer}", got "${currentResult.rawOutput.trim()}".`
     };
-    return { results: [{ evalId: currentResult.evalId, judge: evaluation } as any] };
+    return { 
+      results: [{ evalId: currentResult.evalId, judge: evaluation }],
+      currentJudgeIndex: state.currentJudgeIndex + 1 
+    };
   }
 
   // ---------------------------------------------------------
@@ -54,7 +60,10 @@ export async function runJudgeNode(state: BenchmarkStateType) {
       passed,
       reasoning: `Regex evaluation against pattern /${testCase.reference_answer}/i.`
     };
-    return { results: [{ evalId: currentResult.evalId, judge: evaluation } as any] };
+    return { 
+      results: [{ evalId: currentResult.evalId, judge: evaluation }],
+      currentJudgeIndex: state.currentJudgeIndex + 1 
+    };
   }
 
   // ---------------------------------------------------------
@@ -62,7 +71,7 @@ export async function runJudgeNode(state: BenchmarkStateType) {
   // ---------------------------------------------------------
   try {
     // Initialize the evaluator model using the SEPARATE config endpoint
-    const judgeModel = new ChatOpenAI({
+    const judgeModel = modelFactory({
       modelName: state.config.evaluatorEndpoint.modelName,
       temperature: 0,
       apiKey: state.config.evaluatorEndpoint.apiKey || 'not-needed-for-local',
@@ -117,6 +126,7 @@ ${testCase.judge_prompt || 'Evaluate the output for accuracy, completeness, and 
     results: [{
       evalId: currentResult.evalId,
       judge: evaluation
-    } as any]
+    }],
+    currentJudgeIndex: state.currentJudgeIndex + 1
   };
 }

@@ -1,0 +1,13 @@
+id: "web-webrtc-mesh"
+name: "WebRTC Mesh Network"
+category: "coding-complex"
+tags: ["web", "webrtc", "networking", "javascript"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a full-mesh WebRTC video conferencing system. Write a Node.js signaling server using websockets, and a vanilla JavaScript frontend client. The client should connect to the signaling server, discover other peers, and establish direct WebRTC data and video channels with every other connected peer. Handle ICE candidate exchanges and SDP offer/answers manually.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the WebRTC implementation. Must establish direct peer-to-peer data channels for N connected peers. Score 100 for correctly handling SDP and ICE candidates without central routing, 50 for partial connection logic, 0 otherwise.
+timeout_ms: 600000

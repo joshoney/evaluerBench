@@ -1,0 +1,13 @@
+id: "arch-plugin-sandbox"
+name: "WASM Plugin Sandbox"
+category: "coding-complex"
+tags: ["architecture", "rust", "wasm"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Design a dynamically loadable plugin architecture in Rust. Use the `wasmtime` crate to create a secure WebAssembly sandbox environment. Define a host function that the WASM plugin can call, and write a function that loads a `.wasm` file, instantiates it, and calls a specific exported function from the plugin, passing complex data types (like strings) across the WASM boundary.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the WASM plugin sandbox. Must use wasmtime to load a plugin and pass strings across the WASM boundary. Score 100 for correct memory management of strings across the boundary, 50 for only primitive types, 0 for failure.
+timeout_ms: 600000

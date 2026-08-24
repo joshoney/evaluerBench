@@ -4,13 +4,13 @@ import * as yaml from 'js-yaml';
 import { BenchmarkStateType } from '../state';
 import { EvalTestCase } from '../types';
 
-export async function loadEvalsNode(state: BenchmarkStateType) {
+export async function loadEvalsNode(state: BenchmarkStateType, fsOverride = fs) {
   const evalsDir = path.resolve(process.cwd(), './evals');
   const testCases: EvalTestCase[] = [];
   const errors: string[] = [];
 
   try {
-    const files = await fs.readdir(evalsDir);
+    const files = await fsOverride.readdir(evalsDir);
     const evalFiles = files.filter(file => file.endsWith('.eval'));
 
     if (evalFiles.length === 0) {
@@ -20,7 +20,8 @@ export async function loadEvalsNode(state: BenchmarkStateType) {
     for (const file of evalFiles) {
       const filePath = path.join(evalsDir, file);
       try {
-        const fileContent = await fs.readFile(filePath, 'utf-8');
+        const fileContent = await fsOverride.readFile(filePath, 'utf-8');
+        // SAFETY: The parsed object is immediately validated below for required fields.
         const parsed = yaml.load(fileContent) as EvalTestCase;
 
         // Basic validation to ensure required YAML fields exist
@@ -38,9 +39,17 @@ export async function loadEvalsNode(state: BenchmarkStateType) {
     return { errors: [`Failed to access evals directory at ${evalsDir}: ${dirError.message}`] };
   }
 
-  console.log(`📋 Loaded ${testCases.length} eval test cases from ./evals`);
+  let filteredTestCases = testCases;
+  if (state.targetEvalId) {
+    filteredTestCases = testCases.filter(t => t.id === state.targetEvalId);
+    if (filteredTestCases.length === 0) {
+      errors.push(`Could not find any eval matching ID: ${state.targetEvalId}`);
+    }
+  }
+
+  console.log(`📋 Loaded ${filteredTestCases.length} eval test cases from ./evals`);
   
-  const result: Partial<BenchmarkStateType> = { testCases };
+  const result: Partial<BenchmarkStateType> = { testCases: filteredTestCases };
   if (errors.length > 0) {
     result.errors = errors;
   }

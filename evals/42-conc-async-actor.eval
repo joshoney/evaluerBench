@@ -1,0 +1,13 @@
+id: "conc-async-actor"
+name: "Python Asyncio Actor Model"
+category: "coding-complex"
+tags: ["concurrency", "python", "asyncio"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build an actor-model framework entirely from scratch using Python's `asyncio` primitives (Tasks, Queues). Define a base `Actor` class where instances communicate strictly via asynchronous message passing (inboxes). Implement supervision, allowing a parent actor to automatically restart a child actor if it crashes with an exception.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the asyncio Actor Model. Must use strict message passing and implement a supervision strategy. Score 100 for actors communicating solely via queues and proper restart on failure, 50 for direct method calls, 0 for failure.
+timeout_ms: 600000

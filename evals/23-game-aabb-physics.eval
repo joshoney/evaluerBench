@@ -1,0 +1,13 @@
+id: "game-aabb-physics"
+name: "2D Rigid Body Physics"
+category: "coding-complex"
+tags: ["game", "physics", "javascript", "math"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build a 2D rigid body physics engine in JavaScript. Implement Continuous Collision Detection (CCD) to prevent fast-moving objects from tunneling through walls. Use an AABB (Axis-Aligned Bounding Box) tree spatial partitioning system to optimize collision queries. Handle resolution of collisions with basic restitution (bounciness) and mass.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Physics engine. Must implement Continuous Collision Detection (CCD) and an AABB tree. Score 100 for working CCD preventing tunneling and an operational spatial tree, 50 for basic discrete collision, 0 for failure.
+timeout_ms: 600000

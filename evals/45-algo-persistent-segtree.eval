@@ -1,0 +1,13 @@
+id: "algo-persistent-segtree"
+name: "Persistent Segment Tree"
+category: "coding-complex"
+tags: ["algorithms", "cpp", "data-structures"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build a Persistent Segment Tree in C++. The tree must support point updates and range sum queries. Unlike a standard segment tree, every update must return a 'version ID' representing a new immutable root. Range queries must accept a version ID to query the historical state of the array without duplicating the entire tree structure for each update.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Persistent Segment Tree. Updates must return new root versions without duplicating the whole tree. Score 100 for O(log N) persistent updates and historical queries, 50 for full array copying per version, 0 for failure.
+timeout_ms: 600000

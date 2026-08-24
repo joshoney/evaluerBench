@@ -11,7 +11,8 @@ program
   .argument('<modelName>', 'Name of the target model to evaluate (e.g., llama3:8b, mistral-nemo)')
   .option('-p, --parallel', 'Execute benchmark nodes concurrently using LangGraph Map-Reduce', false)
   .option('-c, --config <path>', 'Path to custom config.json file', './config.json')
-  .action(async (modelName: string, options: { parallel: boolean; config: string }) => {
+  .option('-e, --eval <id>', 'Run a specific eval by its ID')
+  .action(async (modelName: string, options: { parallel: boolean; config: string; eval?: string }) => {
     console.log(`\n🚀 Starting evaluerBench for model: [${modelName}]`);
     console.log(`⚙️  Mode: ${options.parallel ? 'Parallel (Map-Reduce)' : 'Sequential (Low-Throughput Loop)'}`);
 
@@ -26,6 +27,7 @@ program
       targetModel: modelName,
       isParallel: options.parallel,
       config: config,
+      targetEvalId: options.eval,
       testCases: [],
       currentEvalIndex: 0,
       results: [],

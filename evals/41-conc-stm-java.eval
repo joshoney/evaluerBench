@@ -1,0 +1,13 @@
+id: "conc-stm-java"
+name: "Software Transactional Memory"
+category: "coding-complex"
+tags: ["concurrency", "java", "algorithms"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Write a basic Software Transactional Memory (STM) implementation in Java. Provide a `TransactionalReference<T>` class and an `atomic(Runnable)` execution block. The STM should track reads and writes during the transaction, and upon commit, detect conflicts (if another thread modified a read reference). If a conflict is detected, the transaction must rollback and retry.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Software Transactional Memory. Must detect read/write conflicts and rollback transactions safely. Score 100 for a working STM that isolates writes until commit and detects read skew, 50 for a basic locking approach, 0 for failure.
+timeout_ms: 600000

@@ -35,4 +35,4 @@ prompt: |
   Ensure the state management clearly separates the "solution board" from the "player board", and that markers overlay the grid lines cleanly using CSS absolute positioning or a highly refined Grid layout.
 is_graded: false
 grading_type: "none"
-timeout_ms: 960000
+timeout_ms: 5400000

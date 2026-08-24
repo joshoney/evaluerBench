@@ -1,0 +1,13 @@
+id: "algo-hyperloglog"
+name: "HyperLogLog Implementation"
+category: "coding-complex"
+tags: ["algorithms", "java", "math"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement the HyperLogLog cardinality estimation algorithm in Java from scratch. Write the Murmur3 hash function (or similar), determine the number of leading zeros, update the bucket registers, and implement the final harmonic mean calculation with bias correction to estimate the number of unique elements in a stream.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the HyperLogLog algorithm. Must use hashing, leading zero counting, and harmonic mean with bias correction. Score 100 for mathematically correct implementation, 50 for a naive HashSet counter, 0 for failure.
+timeout_ms: 600000

@@ -1,0 +1,13 @@
+id: "conc-lock-free-ring"
+name: "Lock-Free Ring Buffer"
+category: "coding-complex"
+tags: ["concurrency", "rust", "low-level"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a wait-free, lock-free ring buffer (Single-Producer Single-Consumer) in Rust. Use `AtomicUsize` for the head and tail pointers. Carefully manage memory ordering (Acquire, Release, Relaxed) to ensure memory safety and visibility between the producer and consumer threads without using any Mutexes or locks.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Lock-Free Ring Buffer. Must use Atomics with correct memory ordering (Acquire/Release) instead of Mutexes. Score 100 for a perfectly safe lock-free implementation, 50 for using locks or incorrect ordering, 0 for failure.
+timeout_ms: 600000

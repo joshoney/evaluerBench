@@ -1,0 +1,13 @@
+id: "arch-api-gateway"
+name: "Node.js API Gateway"
+category: "coding-complex"
+tags: ["architecture", "nodejs", "networking"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build an API Gateway in Node.js without using external frameworks like Express. Implement dynamic sliding-window rate limiting per IP, a circuit breaker pattern that trips after successive failures to a downstream service, and request coalescing to prevent cache stampedes (multiple identical requests collapsing into a single downstream call).
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Node.js API Gateway. Must implement sliding-window rate limiting, circuit breaker, and request coalescing. Score 100 for all three patterns implemented correctly, 50 for only basic proxying, 0 for failure.
+timeout_ms: 600000

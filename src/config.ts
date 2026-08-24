@@ -18,13 +18,13 @@ const DEFAULT_CONFIG: RuntimeConfig = {
   defaultTemperature: 0.2,
 };
 
-export function loadRuntimeConfig(configPath: string = './config.json'): RuntimeConfig {
+export function loadRuntimeConfig(configPath: string = './config.json', fsOverride = fs): RuntimeConfig {
   let fileConfig: Partial<RuntimeConfig> = {};
 
   const fullPath = path.resolve(process.cwd(), configPath);
-  if (fs.existsSync(fullPath)) {
+  if (fsOverride.existsSync(fullPath)) {
     try {
-      const rawData = fs.readFileSync(fullPath, 'utf-8');
+      const rawData = fsOverride.readFileSync(fullPath, 'utf-8');
       fileConfig = JSON.parse(rawData);
     } catch (error: any) {
       console.warn(`[Config] Failed to parse ${configPath}, using defaults. Error: ${error.message}`);

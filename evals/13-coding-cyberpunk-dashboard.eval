@@ -28,4 +28,4 @@ prompt: |
   Ensure the final output is visually stunning, responsive, and immediately interactive upon loading.
 is_graded: false
 grading_type: "none"
-timeout_ms: 1500000
+timeout_ms: 5400000

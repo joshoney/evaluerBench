@@ -1,0 +1,13 @@
+id: "arch-event-sourcing"
+name: "Event Sourcing & CQRS"
+category: "coding-complex"
+tags: ["architecture", "go", "backend", "patterns"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement an Event Sourcing backend architecture with CQRS in Go. Create a command service that accepts actions, validates them, and appends immutable events to an event store (mocked as an array). Create a separate query service that projects these events into a read-optimized materialized view. Handle event replay for rebuilding the view.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Event Sourcing/CQRS architecture. Must separate command appending and query projections, and handle event replay. Score 100 for a clean separation and robust replay logic, 50 for a coupled CRUD architecture, 0 for failure.
+timeout_ms: 600000

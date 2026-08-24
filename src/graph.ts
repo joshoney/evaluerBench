@@ -6,92 +6,122 @@ import { loadEvalsNode } from './nodes/loadEvals';
 import { exportResultsNode } from './nodes/export';
 
 /**
- * 1. Composite Worker Node for Parallel Map-Reduce Execution
- * Wraps generation and judging into an atomic worker so parallel branches
- * don't need intermediate routing edges.
+ * 1. Router: Fork Generation Execution Mode
  */
-async function runParallelWorker(state: BenchmarkStateType) {
-  // Execute generation for the specific index assigned to this worker
-  const genUpdates = await runGenerationNode(state);
-  
-  // Merge generation updates into a local state slice for the judge
-  const intermediateState = { ...state, ...genUpdates };
-  const judgeUpdates = await runJudgeNode(intermediateState);
-  
-  // Return the graded result; our ID-Merge reducer will aggregate all workers safely
-  return {
-    results: judgeUpdates.results || genUpdates.results || [],
-  };
-}
-
-/**
- * 2. Router: Fork between Sequential Loop and Parallel Map-Reduce
- */
-function routeExecutionMode(state: BenchmarkStateType) {
+export function routeGenerationMode(state: BenchmarkStateType) {
   // SAFETY GUARD: If loading failed or no eval files exist, skip directly to export
   if (state.errors.length > 0 || state.testCases.length === 0) {
     return "export";
   }
 
   if (state.isParallel) {
-    // MAP PHASE: Use the Send API to dispatch an isolated worker for each test case
+    // MAP PHASE: Dispatch a generation worker for each test case
     return state.testCases.map((_, index) => 
-      new Send("eval_worker", {
+      new Send("generate_worker", {
         ...state,
         currentEvalIndex: index,
       })
     );
   } else {
-    // SEQUENTIAL PHASE: Start the cyclic loop at index 0
+    // SEQUENTIAL PHASE: Start the generation loop
     return "generate";
   }
 }
 
 /**
- * 3. Router: Evaluate Loop Continuation in Sequential Mode
+ * 2. Router: Evaluate Generation Loop Continuation
  */
-function shouldContinueLoop(state: BenchmarkStateType) {
+export function shouldContinueGenLoop(state: BenchmarkStateType) {
   if (state.currentEvalIndex < state.testCases.length) {
-    return "generate"; // Loop back to process the next test case in the queue
+    return "generate";
   } else {
-    return "export";   // All tests complete; proceed to file export
+    return "start_judging";
   }
 }
 
 /**
- * 4. Construct and Compile the Benchmark Graph
+ * 3. Router: Fork Judging Execution Mode
+ */
+export function routeJudgeMode(state: BenchmarkStateType) {
+  if (state.results.length === 0) {
+    return "export";
+  }
+
+  if (state.isParallel) {
+    // MAP PHASE: Dispatch a judge worker for each generated result
+    return state.results.map((_, index) => 
+      new Send("judge_worker", {
+        ...state,
+        currentJudgeIndex: index,
+      })
+    );
+  } else {
+    // SEQUENTIAL PHASE: Start the judge loop
+    return "judge";
+  }
+}
+
+/**
+ * 4. Router: Evaluate Judging Loop Continuation
+ */
+export function shouldContinueJudgeLoop(state: BenchmarkStateType) {
+  if (state.currentJudgeIndex < state.results.length) {
+    return "judge";
+  } else {
+    return "export";
+  }
+}
+
+/**
+ * 5. Construct and Compile the Benchmark Graph
  */
 export function buildBenchmarkGraph() {
   const workflow = new StateGraph(BenchmarkState)
     // Register all functional nodes
     .addNode("load_evals", loadEvalsNode)
     .addNode("generate", runGenerationNode)
+    .addNode("generate_worker", runGenerationNode)
+    .addNode("start_judging", (_state) => ({})) // Pass-through sync node
     .addNode("judge", runJudgeNode)
-    .addNode("eval_worker", runParallelWorker)
+    .addNode("judge_worker", runJudgeNode)
     .addNode("export", exportResultsNode)
 
     // Step 1: Always begin by loading YAML .eval files from disk
     .addEdge(START, "load_evals")
 
-    // Step 2: Dynamic Fork based on CLI configuration
-    .addConditionalEdges("load_evals", routeExecutionMode, [
-      "eval_worker",
+    // Step 2: Generation Phase Fork
+    .addConditionalEdges("load_evals", routeGenerationMode, [
+      "generate_worker",
       "generate",
       "export"
     ])
 
-    // --- PATH A: SEQUENTIAL CYCLIC LOOP ---
-    .addEdge("generate", "judge")
-    .addConditionalEdges("judge", shouldContinueLoop, [
+    // Generation Sequential Loop
+    .addConditionalEdges("generate", shouldContinueGenLoop, [
       "generate",
+      "start_judging"
+    ])
+
+    // Generation Parallel convergence
+    .addEdge("generate_worker", "start_judging")
+
+    // Step 3: Judging Phase Fork
+    .addConditionalEdges("start_judging", routeJudgeMode, [
+      "judge_worker",
+      "judge",
       "export"
     ])
 
-    // --- PATH B: PARALLEL MAP-REDUCE ---
-    // LangGraph waits for all Send() worker nodes to complete before triggering export
-    .addEdge("eval_worker", "export")
+    // Judging Sequential Loop
+    .addConditionalEdges("judge", shouldContinueJudgeLoop, [
+      "judge",
+      "export"
+    ])
 
-    // Step 3: Write structured JSON for your personal site and terminate
+    // Judging Parallel convergence
+    .addEdge("judge_worker", "export")
+
+    // Step 4: Write structured JSON for your personal site and terminate
     .addEdge("export", END);
 
   return workflow.compile();

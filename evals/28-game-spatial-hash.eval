@@ -1,0 +1,13 @@
+id: "game-spatial-hash"
+name: "High-Performance Spatial Hash"
+category: "coding-complex"
+tags: ["game", "rust", "performance", "algorithms"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build a high-performance spatial hash grid in Rust for O(1) average-case collision queries among 50,000 moving particles. The implementation must avoid heap allocations during the update loop. Provide methods to insert, update, and query the neighbors within a given radius of a point.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Spatial Hash. Must offer O(1) average insertions/queries without heap allocations in the update loop. Score 100 for an allocation-free grid implementation, 50 for a naive grid, 0 for failure.
+timeout_ms: 600000

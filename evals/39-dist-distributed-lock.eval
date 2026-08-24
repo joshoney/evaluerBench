@@ -1,0 +1,13 @@
+id: "dist-distributed-lock"
+name: "Distributed Lock Manager"
+category: "coding-complex"
+tags: ["distributed-systems", "go", "architecture"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Create a distributed lock manager in Go, simulating the backend logic of something like ZooKeeper or etcd. Clients request a lock on a resource with a lease timeout. Implement the logic to grant locks, reject requests if locked, and automatically release locks if the client fails to send a heartbeat to renew the lease before the timeout expires.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Distributed Lock Manager. Must handle lock granting, rejection, and lease timeouts. Score 100 for robust lease expiration and heartbeat renewal logic, 50 for basic lock/unlock without leases, 0 for failure.
+timeout_ms: 600000

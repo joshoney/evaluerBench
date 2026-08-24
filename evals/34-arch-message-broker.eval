@@ -1,0 +1,13 @@
+id: "arch-message-broker"
+name: "In-Memory Message Broker"
+category: "coding-complex"
+tags: ["architecture", "java", "concurrency"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a highly concurrent, in-memory pub/sub message broker in Java. It must support topic-based routing with wildcards (e.g., subscribing to `user.*.update` matches `user.123.update`). Use appropriate thread-safe data structures and synchronization primitives to ensure high throughput and no lost messages when many threads are publishing and subscribing simultaneously.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Message Broker. Must handle concurrent pub/sub and wildcard topic routing safely. Score 100 for thread-safe wildcard matching and message dispatching, 50 for basic exact-match routing without concurrency control, 0 for failure.
+timeout_ms: 600000

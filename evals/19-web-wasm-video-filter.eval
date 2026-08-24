@@ -1,0 +1,13 @@
+id: "web-wasm-video-filter"
+name: "WASM Video Filter"
+category: "coding-complex"
+tags: ["web", "wasm", "rust", "c", "video"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Create a WebAssembly module (in C or Rust) that applies a real-time Sobel edge detection filter. Write the surrounding HTML and JavaScript to capture video from the user's webcam, paint frames to a hidden canvas, extract the image data, pass the raw byte array into WebAssembly memory, run the Sobel filter function, and render the processed bytes back to a visible canvas at 60fps.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the WASM module and JS bridge. Must correctly pass raw video frame bytes to WASM, apply Sobel filter, and render back. Score 100 for efficient memory sharing and correct filter logic, 50 for sloppy memory transfer, 0 for failure.
+timeout_ms: 600000

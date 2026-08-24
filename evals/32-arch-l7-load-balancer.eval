@@ -1,0 +1,13 @@
+id: "arch-l7-load-balancer"
+name: "Layer 7 WebSocket Load Balancer"
+category: "coding-complex"
+tags: ["architecture", "go", "networking"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Write a Layer 7 load balancer in Go. It should parse incoming HTTP requests and use consistent hashing based on a custom HTTP header (e.g., 'X-User-ID') to route traffic to a pool of backend servers. Crucially, it must correctly proxy and persist WebSocket connections, handling the HTTP Upgrade mechanism and streaming frames in both directions.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Layer 7 Load Balancer. Must use consistent hashing and proxy WebSocket connections correctly. Score 100 for handling the HTTP upgrade mechanism and persisting WS streams, 50 for standard HTTP proxying only, 0 for failure.
+timeout_ms: 600000

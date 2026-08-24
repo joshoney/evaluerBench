@@ -1,0 +1,13 @@
+id: "web-virtual-dom"
+name: "Custom Virtual DOM"
+category: "coding-complex"
+tags: ["web", "javascript", "react", "vdom"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a minimal React-like Virtual DOM library in vanilla JavaScript. Include a `createElement` function, a `render` function to mount the VDOM to the real DOM, and a `patch` function that implements a heuristic diffing algorithm to reconcile changes between an old VDOM tree and a new VDOM tree, applying only the necessary updates to the actual DOM elements.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Virtual DOM library. Must implement createElement, render, and a patch function that diffs trees. Score 100 for a correct heuristic diffing algorithm (identifying added/removed/changed nodes), 50 for naive replacement, 0 for failure.
+timeout_ms: 600000

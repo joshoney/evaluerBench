@@ -1,0 +1,13 @@
+id: "db-wal-recovery"
+name: "Write-Ahead Log Recovery"
+category: "coding-complex"
+tags: ["databases", "go", "systems"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build a Write-Ahead Logging (WAL) system in Go. Provide an `Append(log)` method that securely writes to an append-only file with checksums. More importantly, implement the `Recover()` function that runs on startup. It must scan the WAL file, verify checksums, discard corrupted or partial trailing records resulting from a simulated power loss, and replay the valid logs.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the WAL Recovery. Must scan logs, verify checksums, discard corrupted trailing records, and replay. Score 100 for robust checksum validation and partial record handling, 50 for naive reading assuming perfect logs, 0 for failure.
+timeout_ms: 600000

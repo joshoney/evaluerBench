@@ -1,0 +1,13 @@
+id: "arch-redis-rate-limiter"
+name: "Redis Lua Rate Limiter"
+category: "coding-complex"
+tags: ["architecture", "redis", "lua"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a distributed, atomic sliding-window rate limiter using a Redis Lua script. The script should take a key, a limit, and a window size in milliseconds. It must add the current timestamp to a Redis Sorted Set, drop timestamps older than the window, check the count, and return whether the request is allowed, all in a single atomic operation.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Redis Lua script. Must implement atomic sliding window using Sorted Sets. Score 100 for a correct, atomic Lua script utilizing ZADD and ZREMRANGEBYSCORE, 50 for doing it in application code instead of Lua, 0 for failure.
+timeout_ms: 600000

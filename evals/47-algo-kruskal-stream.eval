@@ -1,0 +1,13 @@
+id: "algo-kruskal-stream"
+name: "Streaming Kruskal's MST"
+category: "coding-complex"
+tags: ["algorithms", "python", "graphs"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Solve Kruskal's Minimum Spanning Tree algorithm on an infinite stream of edges (u, v, weight). You operate under a strict O(V) memory constraint. You cannot store all edges. Process edges as they arrive, maintaining the MST incrementally. Implement a highly optimized Disjoint Set Union (Union-Find) with path compression to handle the streaming updates.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate Streaming Kruskal's. Must maintain the MST incrementally from an infinite stream in O(V) memory. Score 100 for highly optimized Union-Find and discarding non-MST edges immediately, 50 for storing all edges, 0 for failure.
+timeout_ms: 600000

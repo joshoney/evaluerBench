@@ -13,11 +13,18 @@ export const BenchmarkState = Annotation.Root({
   config: Annotation<RuntimeConfig>({
     reducer: (x, y) => y ?? x,
   }),
+  targetEvalId: Annotation<string | undefined>({
+    reducer: (x, y) => y ?? x,
+  }),
   testCases: Annotation<EvalTestCase[]>({
     reducer: (x, y) => y ?? x,
     default: () => [],
   }),
   currentEvalIndex: Annotation<number>({
+    reducer: (x, y) => y ?? x,
+    default: () => 0,
+  }),
+  currentJudgeIndex: Annotation<number>({
     reducer: (x, y) => y ?? x,
     default: () => 0,
   }),
@@ -29,6 +36,7 @@ export const BenchmarkState = Annotation.Root({
       for (const item of incoming) {
         if (!item) continue;
         const prev = map.get(item.evalId) || {};
+        // SAFETY: We explicitly merge partial updates into the existing complete result.
         map.set(item.evalId, { ...prev, ...item } as EvalResult);
       }
       return Array.from(map.values());

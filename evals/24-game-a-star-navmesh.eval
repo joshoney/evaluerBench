@@ -1,0 +1,13 @@
+id: "game-a-star-navmesh"
+name: "NavMesh A* Pathfinding"
+category: "coding-complex"
+tags: ["game", "algorithms", "csharp", "pathfinding"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Write an A* pathfinding algorithm in C# or TypeScript that operates on a NavMesh (a collection of convex polygons) rather than a simple 2D grid. The algorithm should find the shortest path of connected polygons between a start and end point, and then implement the 'String Pulling' (Funnel) algorithm to smooth the path into a series of straight line segments.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the NavMesh A* algorithm. Must traverse polygons and implement the funnel algorithm for string pulling. Score 100 for correct polygon traversal and path smoothing, 50 for basic grid A* instead of NavMesh, 0 for failure.
+timeout_ms: 600000

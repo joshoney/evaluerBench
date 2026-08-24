@@ -2,8 +2,12 @@ import { ChatOpenAI } from '@langchain/openai';
 import { BenchmarkStateType } from '../state';
 import { EvalResult } from '../types'
 import { performance } from 'perf_hooks';
+import { z } from 'zod';
 
-export async function runGenerationNode(state: BenchmarkStateType) {
+export async function runGenerationNode(
+  state: BenchmarkStateType,
+  modelFactory: (config: any) => ChatOpenAI = (config) => new ChatOpenAI(config)
+) {
   const currentTest = state.testCases[state.currentEvalIndex];
   
   if (!currentTest) {
@@ -14,7 +18,7 @@ export async function runGenerationNode(state: BenchmarkStateType) {
   console.log(`\n🔄 [Test ${state.currentEvalIndex + 1}/${state.testCases.length}] Running "${currentTest.id}" against ${state.targetModel}...`);
   console.log(`🌐 Pinging server at: ${endpointUrl}`);
 
-  const model = new ChatOpenAI({
+  const model = modelFactory({
     modelName: state.targetModel,
     temperature: currentTest.temperature_override ?? state.config.defaultTemperature,
     apiKey: state.config.targetEndpoint.apiKey || 'not-needed-for-local',
@@ -56,9 +60,10 @@ export async function runGenerationNode(state: BenchmarkStateType) {
         //console.log(`⚡ First token received in ${(firstTokenTime - startTime).toFixed(0)}ms... streaming response...`);
       }
 
-      if (typeof chunk.content === 'string') {
-        rawOutput += chunk.content;
-        process.stdout.write(chunk.content);
+      const chunkContentParse = z.string().safeParse(chunk.content);
+      if (chunkContentParse.success) {
+        rawOutput += chunkContentParse.data;
+        process.stdout.write(chunkContentParse.data);
       }
 
       if (chunk.usage_metadata) {

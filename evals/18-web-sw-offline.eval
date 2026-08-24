@@ -1,0 +1,13 @@
+id: "web-sw-offline"
+name: "Offline-First Service Worker"
+category: "coding-complex"
+tags: ["web", "service-worker", "indexeddb", "offline"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Write a complex, offline-first Service Worker script in JavaScript. It should intercept all fetch requests. GET requests should be served from a cache-first strategy. POST requests to an '/api/data' endpoint should be intercepted; if offline, the payload should be stored in IndexedDB in a 'sync-queue' object store, and the UI should be unblocked. When the network returns, use the Background Sync API to drain the IndexedDB queue and replay the POST requests.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Service Worker. Must implement a sync-queue in IndexedDB for POST requests and Background Sync API to drain it. Score 100 for proper offline queueing and replay logic, 50 for partial IndexedDB usage, 0 for missing offline logic.
+timeout_ms: 600000

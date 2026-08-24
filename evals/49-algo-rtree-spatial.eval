@@ -1,0 +1,13 @@
+id: "algo-rtree-spatial"
+name: "R-Tree Spatial Index"
+category: "coding-complex"
+tags: ["algorithms", "cpp", "spatial"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement an R-Tree for 2D spatial indexing in C++. Define the bounding box logic and the insertion algorithm, specifically the node splitting heuristic (e.g., Quadratic Split) to minimize the coverage area and overlap of bounding boxes. Provide a `query(Rect)` method that returns all items intersecting a given search rectangle.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the R-Tree. Must implement a node splitting heuristic (e.g., Quadratic) to minimize bounding box overlap. Score 100 for correct splitting logic and intersection queries, 50 for a naive grid or linear search, 0 for failure.
+timeout_ms: 600000

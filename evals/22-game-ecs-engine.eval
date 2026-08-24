@@ -1,0 +1,13 @@
+id: "game-ecs-engine"
+name: "ECS Game Engine"
+category: "coding-complex"
+tags: ["game", "typescript", "architecture", "ecs"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Implement a high-performance Entity-Component-System (ECS) architecture in TypeScript from scratch. Define the core `World`, `Entity`, `Component`, and `System` classes. Optimize for data locality as much as possible in TypeScript (e.g., using typed arrays for component storage). Provide an example system (e.g., PhysicsSystem) that iterates over entities with Position and Velocity components.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the ECS architecture. Must define World, Entity, Component, System with data-locality in mind (typed arrays). Score 100 for a robust ECS structure separating data from logic, 50 for OOP-style ECS, 0 for failure.
+timeout_ms: 600000

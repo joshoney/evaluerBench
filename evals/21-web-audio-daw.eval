@@ -1,0 +1,13 @@
+id: "web-audio-daw"
+name: "Web Audio DAW"
+category: "coding-complex"
+tags: ["web", "webaudio", "javascript", "audio"]
+temperature_override: 0.2
+display_type: "code"
+prompt: |
+  Build a multi-track Digital Audio Workstation (DAW) interface in HTML/JS using the Web Audio API. It must support creating multiple tracks, adding audio buffers to a timeline at specific timestamps, and scheduling playback using the Web Audio clock. Include a visual playhead that scrubs across the timeline accurately as the audio plays.
+is_graded: true
+grading_type: "llm-judge"
+judge_prompt: |
+  Evaluate the Web Audio DAW. Must use Web Audio API to schedule playback of multiple tracks correctly along a timeline. Score 100 for precise scheduling using audio context time, 50 for relying on setTimeout/setInterval, 0 for failure.
+timeout_ms: 600000
