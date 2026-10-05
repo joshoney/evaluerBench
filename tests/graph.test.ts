@@ -45,6 +45,18 @@ describe('Graph Routing Logic', () => {
       const state = { isParallel: false, testCases: [{}] as any, errors: [] } satisfies Partial<BenchmarkStateType> as BenchmarkStateType;
       expect(routeGenerationMode(state)).toBe('generate');
     });
+
+    it('should still generate when some eval files failed to load', () => {
+      // SAFETY: Partial mock state for testing
+      const state = { isParallel: false, testCases: [{}] as any, errors: ['[bad.eval] Skipped: invalid eval'] } satisfies Partial<BenchmarkStateType> as BenchmarkStateType;
+      expect(routeGenerationMode(state)).toBe('generate');
+    });
+
+    it('should skip to export when there are no test cases', () => {
+      // SAFETY: Partial mock state for testing
+      const state = { isParallel: true, testCases: [], errors: [] } satisfies Partial<BenchmarkStateType> as BenchmarkStateType;
+      expect(routeGenerationMode(state)).toBe('export');
+    });
   });
 
   describe('routeJudgeMode', () => {

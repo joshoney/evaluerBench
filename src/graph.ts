@@ -9,8 +9,9 @@ import { exportResultsNode } from './nodes/export';
  * 1. Router: Fork Generation Execution Mode
  */
 export function routeGenerationMode(state: BenchmarkStateType) {
-  // SAFETY GUARD: If loading failed or no eval files exist, skip directly to export
-  if (state.errors.length > 0 || state.testCases.length === 0) {
+  // Only skip to export when there is nothing to run. Load errors for individual
+  // files are kept in state.errors but do not stop the valid evals from running.
+  if (state.testCases.length === 0) {
     return "export";
   }
 
@@ -75,15 +76,27 @@ export function shouldContinueJudgeLoop(state: BenchmarkStateType) {
 /**
  * 5. Construct and Compile the Benchmark Graph
  */
-export function buildBenchmarkGraph() {
+export interface GraphDeps {
+  fs?: Parameters<typeof loadEvalsNode>[1];
+  targetModelFactory?: Parameters<typeof runGenerationNode>[1];
+  judgeModelFactory?: Parameters<typeof runJudgeNode>[1];
+}
+
+export function buildBenchmarkGraph(deps: GraphDeps = {}) {
+  // LangGraph calls every node as node(state, config), so the injectable
+  // dependencies are bound here instead of being passed as the second argument.
+  const loadEvals = (state: BenchmarkStateType) => loadEvalsNode(state, deps.fs);
+  const generate = (state: BenchmarkStateType) => runGenerationNode(state, deps.targetModelFactory);
+  const judge = (state: BenchmarkStateType) => runJudgeNode(state, deps.judgeModelFactory);
+
   const workflow = new StateGraph(BenchmarkState)
     // Register all functional nodes
-    .addNode("load_evals", loadEvalsNode)
-    .addNode("generate", runGenerationNode)
-    .addNode("generate_worker", runGenerationNode)
+    .addNode("load_evals", loadEvals)
+    .addNode("generate", generate)
+    .addNode("generate_worker", generate)
     .addNode("start_judging", (_state) => ({})) // Pass-through sync node
-    .addNode("judge", runJudgeNode)
-    .addNode("judge_worker", runJudgeNode)
+    .addNode("judge", judge)
+    .addNode("judge_worker", judge)
     .addNode("export", exportResultsNode)
 
     // Step 1: Always begin by loading YAML .eval files from disk
@@ -121,7 +134,7 @@ export function buildBenchmarkGraph() {
     // Judging Parallel convergence
     .addEdge("judge_worker", "export")
 
-    // Step 4: Write structured JSON for your personal site and terminate
+    // Step 4: Write structured JSON results and terminate
     .addEdge("export", END);
 
   return workflow.compile();

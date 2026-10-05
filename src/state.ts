@@ -1,8 +1,7 @@
-// src/state.ts
 import { Annotation } from '@langchain/langgraph';
 import { EvalTestCase, EvalResult, RuntimeConfig } from './types';
 
-// Executable Runtime Code: Instantiates the State Machine channels and reducers
+// Graph state channels and their reducers
 export const BenchmarkState = Annotation.Root({
   targetModel: Annotation<string>({
     reducer: (x, y) => y ?? x,
@@ -54,6 +53,6 @@ export const BenchmarkState = Annotation.Root({
   }),
 });
 
-// Compile-Time Export: Extracts the TypeScript type from the runtime object
-// Your node files (generate.ts, judge.ts) will import this type!
+// Static type derived from the runtime annotation above
+// Node functions take this as their state parameter type
 export type BenchmarkStateType = typeof BenchmarkState.State;

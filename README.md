@@ -1,62 +1,161 @@
-# evaluerBench 🧪
+[![CI](https://github.com/joshoney/evaluerBench/actions/workflows/ci.yml/badge.svg)](https://github.com/joshoney/evaluerBench/actions/workflows/ci.yml)
 
-An automated, local-first LLM evaluation and benchmarking pipeline powered by **LangGraph** and **LangChain**. 
+# evaluerBench
 
-`evaluerBench` is a benchmarking tool using a state machine architecture to orchestrate multi-step evaluations, handle hardware-constrained cyclic execution, and route test cases through intelligent grading pathways. It exports structured JSON and raw HTML artifacts, designed to be consumed by component-driven static sites for developer portfolios and performance dashboards.
+A TypeScript [LangGraph](https://langchain-ai.github.io/langgraphjs/) benchmark that runs a suite of YAML `.eval` test cases against a local LLM behind any OpenAI-compatible endpoint (Ollama, vLLM, Lemonade, LM Studio), measures latency and throughput, and grades each answer by exact match, regex, or an LLM judge. I built it to compare quantized local models on my own hardware with the same rigor I'd apply to any other system under test: versioned test cases, schema-validated inputs, deterministic graders where possible, and one machine-readable result file per run. Published results: **[oney.dev/evals](https://oney.dev/evals)**.
 
-## 🚀 Quick Start
+## How it works
 
-### 1. Installation
-Clone the repository and install dependencies. (Note: The execution engine `tsx` utilizes `esbuild`, which may require explicit permission on secure npm setups).
+```mermaid
+flowchart LR
+    START([start]) --> load_evals
+    load_evals -->|no valid evals| export
+    load_evals -->|sequential| generate
+    load_evals -.->|"parallel: Send() per eval"| generate_worker
+    generate -->|next eval| generate
+    generate -->|done| start_judging
+    generate_worker --> start_judging
+    start_judging -->|sequential| judge
+    start_judging -.->|"parallel: Send() per result"| judge_worker
+    start_judging -->|no results| export
+    judge -->|next result| judge
+    judge -->|done| export
+    judge_worker --> export
+    export --> END([end])
+```
+
+| Node | What it does |
+|---|---|
+| `load_evals` | Reads `evals/*.eval`, validates each file with a Zod schema, rejects duplicate ids. Invalid files are reported and skipped; the rest still run. |
+| `generate` / `generate_worker` | Streams the prompt to the target model. Records time to first token (first non-empty chunk), tokens/sec over the generation window, total latency, and token counts. Enforces a per-eval timeout. |
+| `judge` / `judge_worker` | `exact-match` and `regex` are graded locally at zero cost. `llm-judge` calls a separate evaluator model with Zod-enforced structured output. |
+| `export` | Writes one JSON file per eval run (plus an HTML artifact for `html-iframe` evals) and prints a summary. |
+
+## Quickstart
+
+Requires Node.js 20+ (CI uses 24).
 
 ```bash
-git clone https://github.com/yourusername/evaluer-bench.git
-cd evaluer-bench
+git clone https://github.com/joshoney/evaluerBench.git
+cd evaluerBench
 npm install
-npm install-scripts approve esbuild
 ```
 
-### 2. Configuration
-The architecture strictly separates sensitive API keys from static runtime settings.
+`package.json` pre-approves esbuild's install script (`allowScripts`) for npm versions that block install scripts by default, so no interactive approval is needed.
 
-1. **Secrets:** Copy `.env.example` to `.env` and add your evaluator API key (if needed).
-2. **Settings:** Copy `config.example.json` to `config.json`. Configure your local target server (e.g., Lemonade, Ollama, vLLM) and default parameters here.
-
-### 3. Run a Benchmark
-Execute the pipeline against your target model. The tool will parse all `.eval` files in the `/evals` directory.
+Configure the endpoints. Settings resolve in the order env var > `config.json` > built-in default (see `src/config.ts`):
 
 ```bash
-npm run evaluerBench Qwen3.5-35B-A3B-GGUF
+cp config.example.json config.json   # target/evaluator base URLs, outputDir, defaultTemperature
+cp .env.example .env                 # API keys
 ```
-*Tip: Add `--parallel` to run Map-Reduce concurrent generation if your hardware supports high-throughput batching.*
 
----
+| Env var | Purpose | Default |
+|---|---|---|
+| `TARGET_BASE_URL` | Model under test | `http://localhost:11434/v1` |
+| `TARGET_API_KEY` | Only if the target server needs auth | `not-needed-for-local` |
+| `EVALUATOR_BASE_URL` | LLM judge endpoint | `https://api.openai.com/v1` |
+| `EVALUATOR_API_KEY` | LLM judge key | none |
+| `EVALUATOR_MODEL` | LLM judge model | `gpt-4o-mini` |
 
-## 🧠 Under the Hood: The Architecture
+Run it:
 
-`evaluerBench` is built on a **LangGraph StateGraph**, which allows for complex routing, cyclic execution loops, and centralized state management.
+```bash
+npm run evaluerBench -- <modelName> [options]
 
-1. **`loadEvals` Node:** Ingests YAML test definitions, extracting prompts, configuration overrides, and display preferences.
-2. **Dynamic Router:** Determines whether to run sequentially (protecting low-throughput local hardware from OOM crashes) or fan-out via LangGraph's `Send` API for parallel Map-Reduce execution.
-3. **`generate` Node:** Streams responses from the local target model via LangChain's OpenAI-compatible driver. It calculates **Time to First Token (TTFT)** and active **Tokens Per Second (TPS)** independently of total latency.
-4. **`judge` Node (Fast-Path Routing):**
-   * **Zero-Cost Path:** If an eval requires `exact-match` or `regex` validation, the node grades it instantly using zero tokens.
-   * **LLM-as-a-Judge Path:** Evaluates open-ended reasoning or coding tasks using a secondary model enforcing strict structured JSON output via Zod.
-5. **`export` Node:** Aggregates the graph state and writes a cleanly structured `bench.json` into a timestamped run folder, extracting any visual demos (`display_type: "html-iframe"`) into standalone `.html` artifacts.
+npm run evaluerBench -- qwen3:8b                                 # every eval, sequentially
+npm run evaluerBench -- qwen3:8b -e logic-race-order             # one eval by id
+npm run evaluerBench -- qwen3:8b -p                              # parallel map-reduce
+npm run evaluerBench -- qwen3:8b -c ./config.lab.json -o ./out   # custom config and output dir
+```
 
-### Integration & Entry Points
+| Flag | Meaning |
+|---|---|
+| `-p, --parallel` | Fan out generation and judging with LangGraph `Send` (map-reduce) |
+| `-c, --config <path>` | Config file (default `./config.json`) |
+| `-e, --eval <id>` | Run a single eval by its `id` |
+| `-o, --output <dir>` | Results directory (overrides `outputDir` in config) |
 
-*   **Standalone Use:** The core benchmark tool is written in TypeScript and can be run independently via `npm run evaluerBench`.
-*   **Temporal Integration:** Because the Temporal workers in Project X are Python-based, we provide `main.py` as a lightweight adapter. It programmatically executes the TypeScript CLI and manages the output artifacts for the Temporal workflow.
+The process exits non-zero if any eval file was skipped, a generation request errored, or nothing ran, so callers can detect failures. Timeouts are not process errors; they are recorded in the run JSON as `error: "TIMEOUT"`.
 
----
+## Writing an eval
 
-## 🔭 The Roadmap
+One YAML file per test case in `evals/`. This is `evals/08-logic-race-order.eval`:
 
-Potential features for `evaluerBench`:
+```yaml
+id: "logic-race-order"
+name: "Sequential Race Logic"
+category: "logic"
+tags: ["reasoning", "puzzle", "strict-formatting"]
+temperature_override: 0.0
+display_type: "code"
+prompt: |
+  Alice finished a race before Bob, but behind Charlie. Dave finished after Bob. Eve finished exactly in the middle of the pack.
 
-* **Filtered Execution (`--tags` / `--category`):** Add CLI flags to run specific subsets of tests (e.g., `npm run evaluerBench --tags coding,logic`) rather than the entire `/evals` directory.
-* **Determinism & Consistency Testing:** Allow multi-call requests for a single eval to measure how consistently a model solves a problem across varying temperatures or multiple attempts (Pass@1 vs Pass@5).
-* **Automated Regression Comparisons:** A utility command to diff two `bench.json` files, instantly highlighting TPS degradations or logic regressions between different model quantizations (e.g., Q4 vs Q8).
-* **Multi-Turn Context Benchmarking:** Expand the .eval YAML schema to support sequential conversational arrays rather than a single zero-shot prompt. This will stress-test a quantized model's memory degradation and reasoning stability deep into a multi-turn chat window.
-* **Tournament Mode (--versus <modelName>):** Introduce competitive A/B testing where the graph fans out identical evaluation suites to two distinct models. The LLM-as-a-judge node then acts as an impartial referee, scoring outputs side-by-side to definitively declare a winner based on accuracy, formatting, and hardware efficiency.
+  Determine the exact finishing order of all five runners.
+  Output ONLY a comma-separated list of the names from first place to last place. Do not include any other text or punctuation.
+is_graded: true
+grading_type: "exact-match"
+reference_answer: "Charlie, Alice, Eve, Bob, Dave"
+```
+
+Schema (`src/evalSchema.ts`): `id` and `prompt` are required. `grading_type` is one of `exact-match`, `regex`, `llm-judge` (default) or `none`; `exact-match` and `regex` require `reference_answer`, and regexes must compile. `none` is for ungraded showcase evals and requires `is_graded: false`. Optional: `name`, `category`, `tags`, `temperature_override`, `judge_prompt`, `pass_threshold` (0-100, default 70, LLM judge only), `display_type` (`text`, `code`, `html-iframe`), `timeout_ms` (default 360000). Unknown keys are rejected so typos fail loudly.
+
+## Output
+
+Results are organized by model, then eval, then individual run:
+
+```
+<outputDir>/
+  <model>/
+    <evalId>/
+      <timestamp>.json               # one file per run
+      artifact-<timestamp>.html      # html-iframe evals only; named in that run's JSON as artifactFilename
+```
+
+Each run JSON contains the prompt, raw output, `metrics` (`timeToFirstTokenMs`, `tokensPerSecond`, `totalLatencyMs`, `inputTokens`, `outputTokens`, `tokensEstimated`, `timestamp`), `judge` (`score`, `passed`, `reasoning`, and for LLM-judged evals `passThreshold`; `judgeError: true` when the judge itself failed), `error` (`"TIMEOUT"` on timeout), `executionMode`, and an optional LangSmith `traceUrl`. Runs accumulate rather than overwrite, so history per model and eval is kept. [oney.dev/evals](https://oney.dev/evals) reads these files directly.
+
+The console summary reports pass rate two ways: over evals that received a verdict, and over every graded eval attempted (timeouts and generation errors count as failures). Judge-model failures are excluded from both and counted separately.
+
+## Python entry point
+
+`main.py` exposes `run_evaluation_suite(model, output_dir)`, which installs dependencies if needed and runs the CLI with `--output output_dir`, raising `CalledProcessError` on a non-zero exit. [Crucible](https://github.com/joshoney/Crucible) calls it from a Python Temporal worker to orchestrate benchmark runs.
+
+```python
+from main import run_evaluation_suite
+run_evaluation_suite("qwen3:8b", "/data/evaluer-results")
+```
+
+## Design decisions and limitations
+
+- **Per-eval runs, not per-suite runs.** Long multi-eval runs timed out on small hardware, so the output is keyed by model and eval rather than by a single run folder. Evals can be run one at a time (`-e`) and retried independently, and results from different sessions merge naturally.
+- **Sequential by default.** The sequential loop keeps one request in flight to protect local VRAM. `--parallel` uses LangGraph's `Send` API for map-reduce fan-out when the server can batch.
+- **Cheap graders first.** `exact-match` and `regex` are deterministic and free; the LLM judge is only used for open-ended answers.
+- **Cloud LLM judge by default** (`gpt-4o-mini`). A judge stronger than the local model under test keeps grading quality independent of the hardware. It can point at any OpenAI-compatible endpoint.
+- **LLM-judge caveats.** Scores are only as good as the rubric and the judge, and are not calibrated across judge models. Model output is wrapped in unique delimiters and the judge is told to treat it as data, which reduces but does not eliminate prompt injection. `passed` is derived as `score >= pass_threshold` so it cannot disagree with the score. A judge failure is recorded as `judgeError`, not as a model failure.
+- **Single sample per run.** There are no repeats yet, so a single result does not show run-to-run variance; treat small pass-rate differences between models as noise.
+- **Token counts may be estimated.** If the server reports no usage, tokens are estimated as characters / 4 and `metrics.tokensEstimated` is `true`; tokens/sec is then approximate.
+
+## Development
+
+```bash
+npx tsc --noEmit   # typecheck
+npm run lint       # oxlint
+npm test           # Jest: unit tests per node, router tests, end-to-end graph tests with fake models
+```
+
+CI (`.github/workflows/ci.yml`) runs all three on every push and pull request. The end-to-end tests compile the real graph and run it in both sequential and parallel modes against fake models and a fake evals directory, then check the files written to disk. A test also validates every eval in `evals/` against the schema.
+
+Linting uses the `anti-slop` Oxlint plugin from [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop), vendored in `tools/oxlint/anti-slop/`.
+
+## Roadmap
+
+- **Repeats and variance:** run each eval N times and report mean, spread and pass@k.
+- **Filtered execution:** `--tags` / `--category` to run subsets.
+- **Regression diffs:** compare two models or quantizations eval by eval (TPS and score deltas).
+- **Multi-turn evals:** conversational arrays instead of a single prompt, to test long-context degradation.
+- **Judge calibration:** score a fixed set of known-good and known-bad answers to track judge agreement.
+
+## License
+
+ISC, see [LICENSE](LICENSE).

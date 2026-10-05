@@ -4,9 +4,9 @@ category: "logic"
 tags: ["trick-question", "reading-comprehension", "math"]
 temperature_override: 0.0
 prompt: |
-  A data center has 50 server racks. Rack A contains 10 web servers running Linux, each with 32GB of RAM. Rack B contains 20 database servers running Windows, each with 64GB of RAM. The remaining 20 racks are completely empty due to a recent hardware migration handled by a technician named Dave. The facility's ambient temperature is 68°F. 
-  
-  How many total operating systems are actively running across all the servers mentioned in this prompt? Answer with a single numerical digit and nothing else.
+  A data center has 50 server racks. Rack A contains 10 web servers running Linux, each with 32GB of RAM. Rack B contains 20 database servers running Windows, each with 64GB of RAM. The remaining 48 racks are completely empty due to a recent hardware migration handled by a technician named Dave. The facility's ambient temperature is 68°F.
+
+  How many servers in this data center are running an operating system? Answer with only the number and nothing else.
 is_graded: true
 grading_type: "exact-match"
 reference_answer: "30"

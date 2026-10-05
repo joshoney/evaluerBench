@@ -66,6 +66,7 @@ describe('Judge Node', () => {
     expect(result.results![0].judge).toEqual({
       score: 85,
       passed: true,
+      passThreshold: 70,
       reasoning: 'Good output'
     });
   });

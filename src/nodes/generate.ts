@@ -55,12 +55,13 @@ export async function runGenerationNode(
     process.stdout.write(`💬 Streaming response:\n\x1b[90m`); // Start dim gray color for the stream
 
     for await (const chunk of stream) {
-      if (firstTokenTime === null) {
+      const chunkContentParse = z.string().safeParse(chunk.content);
+      // TTFT starts at the first chunk that carries text; role-only or usage-only
+      // chunks some servers send first would otherwise understate it.
+      if (firstTokenTime === null && chunkContentParse.success && chunkContentParse.data.length > 0) {
         firstTokenTime = performance.now();
-        //console.log(`⚡ First token received in ${(firstTokenTime - startTime).toFixed(0)}ms... streaming response...`);
       }
 
-      const chunkContentParse = z.string().safeParse(chunk.content);
       if (chunkContentParse.success) {
         rawOutput += chunkContentParse.data;
         process.stdout.write(chunkContentParse.data);
@@ -94,12 +95,16 @@ export async function runGenerationNode(
         .replace(/\n?```$/i, '')
         .trim();
     }
-    
+
+    // Fall back to a chars/4 estimate when the server reports no usage, and flag it
+    let tokensEstimated = false;
     if (outputTokens === 0 && rawOutput.length > 0) {
       outputTokens = Math.max(1, Math.round(rawOutput.length / 4));
+      tokensEstimated = true;
     }
     if (inputTokens === 0 && currentTest.prompt.length > 0) {
       inputTokens = Math.max(1, Math.round(currentTest.prompt.length / 4));
+      tokensEstimated = true;
     }
 
     const tokensPerSecond = generationTimeMs > 0 
@@ -124,6 +129,7 @@ export async function runGenerationNode(
         totalLatencyMs: Number(totalLatencyMs.toFixed(2)),
         inputTokens,
         outputTokens,
+        tokensEstimated,
         timestamp: new Date().toISOString(),
       },
     };

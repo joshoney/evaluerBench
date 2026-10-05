@@ -68,4 +68,66 @@ describe('Generate Node', () => {
     expect(result.currentEvalIndex).toBe(1);
     expect(result.errors![0]).toContain('Network failure');
   });
+
+  it('starts TTFT at the first chunk with non-empty content', async () => {
+    let now = 0;
+    jest.spyOn(performance, 'now').mockImplementation(() => now);
+    mockStream.mockImplementation(async function* () {
+      now = 100;
+      yield { content: '' }; // role-only / empty first chunk
+      now = 500;
+      yield { content: 'hi' };
+      now = 600;
+    });
+
+    // SAFETY: Partial mock state for testing
+    const state = {
+      currentEvalIndex: 0,
+      targetModel: 'test-model',
+      config: { targetEndpoint: { baseUrl: 'url' } },
+      testCases: [{ id: 'mock-eval-generate-ttft', prompt: 'hello' }],
+    } satisfies Partial<BenchmarkStateType> as BenchmarkStateType;
+
+    const result = await runGenerationNode(state, mockFactory);
+    jest.restoreAllMocks();
+
+    expect(result.results![0].metrics!.timeToFirstTokenMs).toBe(500);
+    expect(result.results![0].metrics!.totalLatencyMs).toBe(600);
+  });
+
+  it('flags estimated token counts when the server reports no usage', async () => {
+    mockStream.mockImplementation(async function* () {
+      yield { content: 'twelve chars' };
+    });
+
+    // SAFETY: Partial mock state for testing
+    const state = {
+      currentEvalIndex: 0,
+      targetModel: 'test-model',
+      config: { targetEndpoint: { baseUrl: 'url' } },
+      testCases: [{ id: 'mock-eval-generate-estimate', prompt: 'abcdefgh' }],
+    } satisfies Partial<BenchmarkStateType> as BenchmarkStateType;
+
+    const result = await runGenerationNode(state, mockFactory);
+
+    expect(result.results![0].metrics).toMatchObject({ inputTokens: 2, outputTokens: 3, tokensEstimated: true });
+  });
+
+  it('does not flag token counts reported by the server', async () => {
+    mockStream.mockImplementation(async function* () {
+      yield { content: 'hi', usage_metadata: { input_tokens: 7, output_tokens: 1 } };
+    });
+
+    // SAFETY: Partial mock state for testing
+    const state = {
+      currentEvalIndex: 0,
+      targetModel: 'test-model',
+      config: { targetEndpoint: { baseUrl: 'url' } },
+      testCases: [{ id: 'mock-eval-generate-usage', prompt: 'hello' }],
+    } satisfies Partial<BenchmarkStateType> as BenchmarkStateType;
+
+    const result = await runGenerationNode(state, mockFactory);
+
+    expect(result.results![0].metrics!.tokensEstimated).toBe(false);
+  });
 });
