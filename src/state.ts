@@ -1,6 +1,23 @@
 import { Annotation } from '@langchain/langgraph';
 import { EvalTestCase, EvalResult, RuntimeConfig } from './types';
 
+/**
+ * Merges partial result updates into the existing results by evalId. Used as the
+ * graph's `results` reducer and by the CLI run tracker (src/run.ts), which keeps its
+ * own copy of the results so they can be exported if the run is cancelled.
+ */
+export function mergeResults(existing: EvalResult[], incoming: EvalResult[] | undefined): EvalResult[] {
+  if (!incoming || !Array.isArray(incoming)) return existing;
+  const map = new Map(existing.map(item => [item.evalId, item]));
+  for (const item of incoming) {
+    if (!item) continue;
+    const prev = map.get(item.evalId) || {};
+    // SAFETY: We explicitly merge partial updates into the existing complete result.
+    map.set(item.evalId, { ...prev, ...item } as EvalResult);
+  }
+  return Array.from(map.values());
+}
+
 // Graph state channels and their reducers
 export const BenchmarkState = Annotation.Root({
   targetModel: Annotation<string>({
@@ -29,17 +46,7 @@ export const BenchmarkState = Annotation.Root({
   }),
   // ID-Merge Reducer for aggregating parallel worker results safely
   results: Annotation<EvalResult[]>({
-    reducer: (existing, incoming) => {
-      if (!incoming || !Array.isArray(incoming)) return existing;
-      const map = new Map(existing.map(item => [item.evalId, item]));
-      for (const item of incoming) {
-        if (!item) continue;
-        const prev = map.get(item.evalId) || {};
-        // SAFETY: We explicitly merge partial updates into the existing complete result.
-        map.set(item.evalId, { ...prev, ...item } as EvalResult);
-      }
-      return Array.from(map.values());
-    },
+    reducer: mergeResults,
     default: () => [],
   }),
   

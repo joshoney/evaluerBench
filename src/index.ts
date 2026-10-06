@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { loadRuntimeConfig } from './config';
-import { buildBenchmarkGraph } from './graph';
+import { runBenchmark } from './run';
 import { BenchmarkStateType } from './state';
 
 const program = new Command();
@@ -23,10 +23,7 @@ program
       config.outputDir = options.output;
     }
 
-    // 2. Build the compiled LangGraph StateGraph
-    const workflow = buildBenchmarkGraph();
-
-    // 3. Define the initial state seed
+    // 2. Define the initial state seed
     const initialState: Partial<BenchmarkStateType> = {
       targetModel: modelName,
       isParallel: options.parallel,
@@ -38,13 +35,35 @@ program
       errors: [],
     };
 
+    // 3. SIGTERM / SIGINT: stop starting new evals, save what was generated, then
+    // exit 143 / 130. Repeated signals are ignored while the results are being saved.
+    const cancel = new AbortController();
+    let exitCodeOnCancel = 0;
+    const onSignal = (signal: NodeJS.Signals) => {
+      if (cancel.signal.aborted) return;
+      exitCodeOnCancel = signal === 'SIGTERM' ? 143 : 130;
+      console.warn(`
+🛑 Received ${signal}: stopping and saving completed results...`);
+      cancel.abort();
+    };
+    process.on('SIGTERM', onSignal);
+    process.on('SIGINT', onSignal);
+
     try {
       // 4. Run the graph
-      const finalState = await workflow.invoke(initialState, {recursionLimit: 1000});
+      // SAFETY: Partial seed; the graph's channel defaults fill in the rest.
+      const outcome = await runBenchmark(initialState as BenchmarkStateType, { cancelSignal: cancel.signal });
+      const finalState = outcome.state;
+
+      if (outcome.cancelled) {
+        // In-flight model requests keep the event loop alive, so exit explicitly
+        process.exit(exitCodeOnCancel);
+      }
 
       // Print any fatal system-level errors encountered during run
       if (finalState.errors && finalState.errors.length > 0) {
-        console.warn(`\n⚠️  Completed with ${finalState.errors.length} error(s):`);
+        console.warn(`
+⚠️  Completed with ${finalState.errors.length} error(s):`);
         finalState.errors.forEach((err: string) => console.warn(`   - ${err}`));
       }
 
@@ -54,7 +73,8 @@ program
       }
 
     } catch (error: any) {
-      console.error(`\n❌ Fatal Graph Execution Error:`, error);
+      console.error(`
+❌ Fatal Graph Execution Error:`, error);
       process.exit(1);
     }
   });

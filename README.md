@@ -29,7 +29,7 @@ flowchart LR
 | `load_evals` | Reads `evals/*.eval`, validates each file with a Zod schema, rejects duplicate ids. Invalid files are reported and skipped; the rest still run. |
 | `generate` / `generate_worker` | Streams the prompt to the target model. Records time to first token (first non-empty chunk), tokens/sec over the generation window, total latency, and token counts. Enforces a per-eval timeout. |
 | `judge` / `judge_worker` | `exact-match` and `regex` are graded locally at zero cost. `llm-judge` calls a separate evaluator model with Zod-enforced structured output. |
-| `export` | Writes one JSON file per eval run (plus an HTML artifact for `html-iframe` evals) and prints a summary. |
+| `export` | Writes one JSON file per eval run (plus an HTML artifact for `html-iframe` evals) and prints a summary. Each file is written to a temp file and renamed into place, so a result file is never half-written. |
 
 ## Quickstart
 
@@ -78,6 +78,10 @@ npm run evaluerBench -- qwen3:8b -c ./config.lab.json -o ./out   # custom config
 
 The process exits non-zero if any eval file was skipped, a generation request errored, or nothing ran, so callers can detect failures. Timeouts are not process errors; they are recorded in the run JSON as `error: "TIMEOUT"`.
 
+**Progress.** After each eval finishes generation (success, timeout or error), one machine-readable line is printed to stdout, in sequential and parallel mode: `EVALUERBENCH_PROGRESS {"completed":3,"total":49}` (`completed` = generations finished so far, `total` = evals loaded). In parallel mode it can land after another eval's partially streamed output on the same line, so parsers should search for the prefix rather than match from the start of the line.
+
+**SIGTERM / SIGINT.** The run stops starting new evals, saves every result generated so far in the normal layout (with its verdict if judging already reached it, otherwise unjudged), marks those files `"cancelled": true`, and exits 143 (SIGTERM) or 130 (SIGINT). Evals still in flight are dropped. LangSmith trace sharing is skipped on this path.
+
 ## Writing an eval
 
 One YAML file per test case in `evals/`. This is `evals/08-logic-race-order.eval`:
@@ -113,17 +117,41 @@ Results are organized by model, then eval, then individual run:
       artifact-<timestamp>.html      # html-iframe evals only; named in that run's JSON as artifactFilename
 ```
 
-Each run JSON contains the prompt, raw output, `metrics` (`timeToFirstTokenMs`, `tokensPerSecond`, `totalLatencyMs`, `inputTokens`, `outputTokens`, `tokensEstimated`, `timestamp`), `judge` (`score`, `passed`, `reasoning`, and for LLM-judged evals `passThreshold`; `judgeError: true` when the judge itself failed), `error` (`"TIMEOUT"` on timeout), `executionMode`, and an optional LangSmith `traceUrl`. Runs accumulate rather than overwrite, so history per model and eval is kept. [oney.dev/evals](https://oney.dev/evals) reads these files directly.
+Each run JSON contains the prompt, raw output, `metrics` (`timeToFirstTokenMs`, `tokensPerSecond`, `totalLatencyMs`, `inputTokens`, `outputTokens`, `tokensEstimated`, `timestamp`), `judge` (`score`, `passed`, `reasoning`, and for LLM-judged evals `passThreshold`; `judgeError: true` when the judge itself failed), `error` (`"TIMEOUT"` on timeout), `executionMode`, an optional LangSmith `traceUrl`, and `cancelled: true` only on results saved because the run was stopped by a signal. Runs accumulate rather than overwrite, so history per model and eval is kept. [oney.dev/evals](https://oney.dev/evals) reads these files directly.
 
 The console summary reports pass rate two ways: over evals that received a verdict, and over every graded eval attempted (timeouts and generation errors count as failures). Judge-model failures are excluded from both and counted separately.
 
 ## Python entry point
 
-`main.py` exposes `run_evaluation_suite(model, output_dir)`, which installs dependencies if needed and runs the CLI with `--output output_dir`, raising `CalledProcessError` on a non-zero exit. [Crucible](https://github.com/joshoney/Crucible) calls it from a Python Temporal worker to orchestrate benchmark runs.
+`main.py` runs the CLI for [Crucible](https://github.com/joshoney/Crucible), which calls it from a Python Temporal worker to orchestrate benchmark runs. It installs dependencies if needed, runs the CLI with `--output output_dir` as a child process (`node --import tsx`, so signals reach the benchmark directly), forwards its stdout, and parses the progress lines.
 
 ```python
-from main import run_evaluation_suite
-run_evaluation_suite("qwen3:8b", "/data/evaluer-results")
+run_evaluation_suite(
+    model: str,
+    output_dir: str,
+    on_tick: Optional[Callable[[dict], None]] = None,
+    should_cancel: Optional[Callable[[], bool]] = None,
+    poll_interval: float = 5.0,
+    grace_period: float = 30.0,
+) -> None
+```
+
+| Argument | Behavior |
+|---|---|
+| `on_tick(progress)` | Called every `poll_interval` seconds with the latest progress, e.g. `{"completed": 3, "total": 49}`, or `{"completed": 0, "total": None}` before the first eval finishes. It is called even when nothing changed, so it works as a liveness heartbeat, and once more with the final progress after a run that was not cancelled. |
+| `should_cancel()` | Checked every `poll_interval` seconds. On `True` the CLI gets SIGTERM (it saves what it has and exits 143), is killed if still running after `grace_period` seconds, and `EvaluationCancelled` is raised. Saved results stay in `output_dir`. On Windows `terminate()` is `TerminateProcess`, so nothing extra is saved there. |
+
+With only `model` and `output_dir` it blocks until the run ends, as before. A non-zero exit raises `subprocess.CalledProcessError`, a missing `npm` or `node` raises `FileNotFoundError`, and if `on_tick` or `should_cancel` raises, the CLI is stopped the same way before the exception propagates.
+
+```python
+from main import run_evaluation_suite, EvaluationCancelled
+
+try:
+    run_evaluation_suite("qwen3:8b", "/data/evaluer-results",
+                         on_tick=lambda p: activity.heartbeat(p),
+                         should_cancel=lambda: cancel_requested)
+except EvaluationCancelled:
+    ...  # completed results are already on disk, marked "cancelled": true
 ```
 
 ## Design decisions and limitations
@@ -142,9 +170,10 @@ run_evaluation_suite("qwen3:8b", "/data/evaluer-results")
 npx tsc --noEmit   # typecheck
 npm run lint       # oxlint
 npm test           # Jest: unit tests per node, router tests, end-to-end graph tests with fake models
+python -m pytest tests_py   # main.py, against a fake benchmark script instead of npm/node
 ```
 
-CI (`.github/workflows/ci.yml`) runs all three on every push and pull request. The end-to-end tests compile the real graph and run it in both sequential and parallel modes against fake models and a fake evals directory, then check the files written to disk. A test also validates every eval in `evals/` against the schema.
+CI (`.github/workflows/ci.yml`) runs all four on every push and pull request. The end-to-end tests compile the real graph and run it in both sequential and parallel modes against fake models and a fake evals directory, then check the files written to disk. `tests/run.test.ts` covers the progress lines and the cancellation export. A test also validates every eval in `evals/` against the schema.
 
 Linting uses the `anti-slop` Oxlint plugin from [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop), vendored in `tools/oxlint/anti-slop/`.
 

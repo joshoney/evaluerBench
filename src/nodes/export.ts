@@ -38,7 +38,41 @@ export function computeRunSummary(state: BenchmarkStateType): RunSummary {
   };
 }
 
+/**
+ * Writes `data` to `filePath` atomically: the content goes to a temp file in the same
+ * directory, which is then renamed over the target. A reader (or a process killed
+ * mid-write) never sees a half-written result file. Temp files end in `.tmp`, so they
+ * never match `*.json` / `*.html`.
+ */
+export async function writeFileAtomic(filePath: string, data: string): Promise<void> {
+  const tempPath = `${filePath}.${process.pid}-${Math.random().toString(36).slice(2, 10)}.tmp`;
+  try {
+    await fs.writeFile(tempPath, data, 'utf-8');
+    await fs.rename(tempPath, filePath);
+  } catch (error) {
+    await fs.rm(tempPath, { force: true });
+    throw error;
+  }
+}
+
+export interface ExportOptions {
+  // Set when the run was stopped by SIGTERM/SIGINT: each file gets `"cancelled": true`
+  // and LangSmith trace sharing is skipped so the export finishes within the grace period.
+  cancelled?: boolean;
+  // evalIds already written by this process. Exported results are added to it and
+  // results already in it are skipped, so a cancellation export that follows (or
+  // interrupts) the normal export never writes the same run twice.
+  written?: Set<string>;
+}
+
+// Graph node. LangGraph calls nodes as node(state, config), so options are not taken here.
 export async function exportResultsNode(state: BenchmarkStateType) {
+  return exportResults(state);
+}
+
+export async function exportResults(state: BenchmarkStateType, options: ExportOptions = {}) {
+  const written = options.written ?? new Set<string>();
+  const pending = state.results.filter(r => !written.has(r.evalId));
   const baseOutputDir = path.resolve(process.cwd(), state.config.outputDir);
   
   // 1. Generate safe names for the model folder
@@ -51,7 +85,7 @@ export async function exportResultsNode(state: BenchmarkStateType) {
   const validResults = state.results.filter(r => r.metrics && !r.error);
   const totalTests = state.results.length;
 
-  if (process.env.LANGCHAIN_API_KEY && process.env.LANGCHAIN_TRACING_V2 === 'true') {
+  if (!options.cancelled && process.env.LANGCHAIN_API_KEY && process.env.LANGCHAIN_TRACING_V2 === 'true') {
     console.log(`\n🔗 LangSmith tracing enabled. Generating public trace URLs...`);
     try {
       const client = new Client();
@@ -59,7 +93,7 @@ export async function exportResultsNode(state: BenchmarkStateType) {
       console.log(`   ⏳ Waiting for traces to sync with LangSmith...`);
       await new Promise(resolve => setTimeout(resolve, 3000)); // 3 second delay for background uploads
       
-      for (const result of validResults) {
+      for (const result of validResults.filter(r => !written.has(r.evalId))) {
         if (result.traceId) {
           try {
             // Delay to prevent 429 Too Many Requests from LangSmith rate limits
@@ -91,7 +125,7 @@ export async function exportResultsNode(state: BenchmarkStateType) {
 
   // 3. Write individual JSON files for each eval and export HTML Artifacts
   let artifactCount = 0;
-  for (const result of state.results) {
+  for (const result of pending) {
     const runTimestamp = new Date().toISOString();
     const safeTimestamp = runTimestamp.replace(/[:.]/g, '-').slice(0, 19);
 
@@ -105,7 +139,7 @@ export async function exportResultsNode(state: BenchmarkStateType) {
     if (result.display_type === 'html-iframe' && result.rawOutput && !result.error) {
       artifactFilename = `artifact-${safeTimestamp}.html`;
       const artifactPath = path.join(evalDirPath, artifactFilename);
-      await fs.writeFile(artifactPath, result.rawOutput, 'utf-8');
+      await writeFileAtomic(artifactPath, result.rawOutput);
       artifactCount++;
     }
 
@@ -126,11 +160,14 @@ export async function exportResultsNode(state: BenchmarkStateType) {
       traceUrl: result.traceUrl,
       error: result.error,
       metrics: result.metrics,
-      judge: result.judge
+      judge: result.judge,
+      // Additive: only present on results saved because the run was cancelled
+      cancelled: options.cancelled ? true : undefined,
     };
     
     const evalFilePath = path.join(evalDirPath, `${safeTimestamp}.json`);
-    await fs.writeFile(evalFilePath, JSON.stringify(runResult, null, 2), 'utf-8');
+    await writeFileAtomic(evalFilePath, JSON.stringify(runResult, null, 2));
+    written.add(result.evalId);
   }
   
   // Calculate current run metrics for console
@@ -141,14 +178,18 @@ export async function exportResultsNode(state: BenchmarkStateType) {
   const summary = computeRunSummary(state);
   const formatRate = (rate: number | null) => (rate === null ? 'N/A' : `${rate}%`);
 
-  console.log(`\n🎉 Benchmarking complete!`);
+  if (options.cancelled) {
+    console.log(`\n🛑 Benchmark cancelled. Saved the results generated so far, marked "cancelled": true.`);
+  } else {
+    console.log(`\n🎉 Benchmarking complete!`);
+  }
   console.log(`📊 Current Run Summary: ${validResults.length}/${totalTests} successful | Avg TPS: ${avgTps.toFixed(1)}`);
   console.log(`   Pass rate (graded):    ${formatRate(summary.passRateGraded)} (${summary.passed}/${summary.graded})`);
   console.log(`   Pass rate (attempted): ${formatRate(summary.passRateAttempted)} (${summary.passed}/${summary.attempted}, timeouts/errors count as failures)`);
   if (summary.judgeErrors > 0) {
     console.log(`   ⚠️  ${summary.judgeErrors} judge error(s) excluded from both rates (judge.judgeError = true)`);
   }
-  console.log(`📁 Exported ${state.results.length} result file(s) to: ${modelDirPath}`);
+  console.log(`📁 Exported ${pending.length} result file(s) to: ${modelDirPath}`);
   if (artifactCount > 0) {
     console.log(`🖼️  Extracted ${artifactCount} visual artifact(s) for browser testing.`);
   }

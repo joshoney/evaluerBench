@@ -1,6 +1,10 @@
 # Dependency directories
 node_modules/
 
+# Python test artifacts
+__pycache__/
+.pytest_cache/
+
 # Build output
 dist/
 

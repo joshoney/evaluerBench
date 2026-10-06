@@ -80,6 +80,9 @@ export interface GraphDeps {
   fs?: Parameters<typeof loadEvalsNode>[1];
   targetModelFactory?: Parameters<typeof runGenerationNode>[1];
   judgeModelFactory?: Parameters<typeof runJudgeNode>[1];
+  // Replaces the export node, e.g. so the CLI can share export bookkeeping with its
+  // cancellation path (src/run.ts). Defaults to exportResultsNode.
+  exportNode?: typeof exportResultsNode;
 }
 
 export function buildBenchmarkGraph(deps: GraphDeps = {}) {
@@ -97,7 +100,7 @@ export function buildBenchmarkGraph(deps: GraphDeps = {}) {
     .addNode("start_judging", (_state) => ({})) // Pass-through sync node
     .addNode("judge", judge)
     .addNode("judge_worker", judge)
-    .addNode("export", exportResultsNode)
+    .addNode("export", (state: BenchmarkStateType) => (deps.exportNode ?? exportResultsNode)(state))
 
     // Step 1: Always begin by loading YAML .eval files from disk
     .addEdge(START, "load_evals")
